@@ -22,7 +22,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.cyclops.commoncapabilities.IngredientComponents;
 import org.cyclops.commoncapabilities.api.capability.recipehandler.IPrototypedIngredientAlternatives;
@@ -57,7 +56,7 @@ import static org.cyclops.integratedcrafting.gametest.GameTestHelpersIntegratedC
 import static org.cyclops.integrateddynamics.gametest.GameTestHelpersIntegratedDynamics.createVariableForValue;
 import static org.cyclops.integrateddynamics.gametest.GameTestHelpersIntegratedDynamics.placeVariableInWriter;
 
-@GameTestHolder(Reference.MOD_ID)
+// Not a @GameTestHolder, as those are always loaded, which crashes without Integrated Crafting or Integrated Tunnels. Registered by ModCompatInitializerIntegratedTunnels.
 @PrefixGameTestTemplate(false)
 public class GameTestsCrafting {
 
@@ -101,7 +100,7 @@ public class GameTestsCrafting {
         placeVariableInWriter(helper, writerPos, CraftingAspects.Write.ITEMSTACK_CRAFT, createVariableForValue(helper.getLevel(), ValueTypes.OBJECT_ITEMSTACK, ValueObjectTypeItemStack.ValueItemStack.of(itemStack)));
     }
 
-    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
     public void testCraftingCrystalizeBrineToSalt(GameTestHelper helper) {
         INetworkPositions<PartTypeInterfaceCrafting.State> positions = createBasicNetwork(helper, POS, MekanismBlocks.CHEMICAL_CRYSTALLIZER.get());
         TileEntityConfigurableMachine machine = getMachine(helper, positions);
@@ -141,7 +140,7 @@ public class GameTestsCrafting {
         });
     }
 
-    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
     public void testCraftingRotaryWaterVapor(GameTestHelper helper) {
         INetworkPositions<PartTypeInterfaceCrafting.State> positions = createBasicNetwork(helper, POS, MekanismBlocks.ROTARY_CONDENSENTRATOR.get());
         TileEntityConfigurableMachine machine = getMachine(helper, positions);

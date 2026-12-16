@@ -13,7 +13,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.cyclops.cyclopscore.datastructure.DimPos;
 import org.cyclops.integrateddynamics.RegistryEntries;
@@ -37,7 +36,7 @@ import static org.cyclops.integrateddynamics.gametest.GameTestHelpersIntegratedD
 import static org.cyclops.integrateddynamics.gametest.GameTestHelpersIntegratedDynamics.placeVariableInWriter;
 import static org.cyclops.integratedtunnels.gametest.GameTestHelpersIntegratedTunnels.setPassiveInteraction;
 
-@GameTestHolder(Reference.MOD_ID)
+// Not a @GameTestHolder, as those are always loaded, which crashes without Integrated Tunnels. Registered by ModCompatInitializerIntegratedTunnels.
 @PrefixGameTestTemplate(false)
 public class GameTestsTunnelChemical {
 
@@ -55,7 +54,7 @@ public class GameTestsTunnelChemical {
         return chemicalTank;
     }
 
-    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
     public void testChemicalImporterToInterfaceBoolean(GameTestHelper helper) {
         // Place cable
         helper.setBlock(POS, RegistryEntries.BLOCK_CABLE.value());
@@ -96,7 +95,7 @@ public class GameTestsTunnelChemical {
         });
     }
 
-    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
     public void testChemicalInterfaceToExporterBoolean(GameTestHelper helper) {
         // Place cable
         helper.setBlock(POS, RegistryEntries.BLOCK_CABLE.value());
@@ -137,7 +136,7 @@ public class GameTestsTunnelChemical {
         });
     }
 
-    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
     public void testChemicalImporterToInterfaceToExporterBoolean(GameTestHelper helper) {
         // Place cable
         helper.setBlock(POS, RegistryEntries.BLOCK_CABLE.value());
@@ -176,7 +175,7 @@ public class GameTestsTunnelChemical {
         });
     }
 
-    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
     public void testChemicalsImporterToInterfaceChemicalCorrect(GameTestHelper helper) {
         // Place cable
         helper.setBlock(POS, RegistryEntries.BLOCK_CABLE.value());
@@ -206,7 +205,7 @@ public class GameTestsTunnelChemical {
         });
     }
 
-    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
     public void testChemicalsImporterToInterfaceChemicalIncorrect(GameTestHelper helper) {
         // Place cable
         helper.setBlock(POS, RegistryEntries.BLOCK_CABLE.value());
@@ -236,7 +235,7 @@ public class GameTestsTunnelChemical {
         });
     }
 
-    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
     public void testChemicalsImporterToFilteredInterfaceBoolean(GameTestHelper helper) {
         // Place cable
         helper.setBlock(POS, RegistryEntries.BLOCK_CABLE.value());
@@ -292,7 +291,7 @@ public class GameTestsTunnelChemical {
         });
     }
 
-    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
     public void testChemicalsImporterToFilteredInterfaceChemicalCorrect(GameTestHelper helper) {
         // Place cable
         helper.setBlock(POS, RegistryEntries.BLOCK_CABLE.value());
@@ -348,7 +347,7 @@ public class GameTestsTunnelChemical {
         });
     }
 
-    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
     public void testChemicalsImporterToFilteredInterfaceChemicalIncorrect(GameTestHelper helper) {
         // Place cable
         helper.setBlock(POS, RegistryEntries.BLOCK_CABLE.value());
@@ -404,7 +403,7 @@ public class GameTestsTunnelChemical {
         });
     }
 
-    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
     public void testChemicalsImporterToInterfaceChemicalListCorrect(GameTestHelper helper) {
         // Place cable
         helper.setBlock(POS, RegistryEntries.BLOCK_CABLE.value());
@@ -437,7 +436,7 @@ public class GameTestsTunnelChemical {
         });
     }
 
-    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
     public void testChemicalsImporterToInterfaceChemicalListIncorrect(GameTestHelper helper) {
         // Place cable
         helper.setBlock(POS, RegistryEntries.BLOCK_CABLE.value());
@@ -470,7 +469,7 @@ public class GameTestsTunnelChemical {
         });
     }
 
-    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
     public void testChemicalsImporterToInterfaceChemicalListBlacklistCorrect(GameTestHelper helper) {
         // Place cable
         helper.setBlock(POS, RegistryEntries.BLOCK_CABLE.value());
@@ -510,7 +509,7 @@ public class GameTestsTunnelChemical {
         });
     }
 
-    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
     public void testChemicalsImporterToInterfaceChemicalListBlacklistIncorrect(GameTestHelper helper) {
         // Place cable
         helper.setBlock(POS, RegistryEntries.BLOCK_CABLE.value());
@@ -550,7 +549,7 @@ public class GameTestsTunnelChemical {
         });
     }
 
-    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
     public void testChemicalInterfaceToExporterChemicalFromSubnet(GameTestHelper helper) {
         // Place cable
         helper.setBlock(POS, RegistryEntries.BLOCK_CABLE.value());
@@ -592,7 +591,7 @@ public class GameTestsTunnelChemical {
         });
     }
 
-    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
     public void testChemicalWorldImporterToInterfaceBoolean(GameTestHelper helper) {
         // Place cable
         helper.setBlock(POS, RegistryEntries.BLOCK_CABLE.value());
@@ -671,7 +670,7 @@ public class GameTestsTunnelChemical {
         return posImporter;
     }
 
-    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
     public void testChemicalPassiveImporterIgnoreFilter(GameTestHelper helper) {
         PartPos posImporter = setupPassiveImporter(helper);
         setPassiveInteraction(posImporter, MekanismTunnelsAspects.Write.Chemical.CHEMICALSTACK_IMPORT, true, true);
@@ -685,7 +684,7 @@ public class GameTestsTunnelChemical {
         });
     }
 
-    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
     public void testChemicalPassiveImporterRespectFilter(GameTestHelper helper) {
         PartPos posImporter = setupPassiveImporter(helper);
         setPassiveInteraction(posImporter, MekanismTunnelsAspects.Write.Chemical.CHEMICALSTACK_IMPORT, true, false);
@@ -700,7 +699,7 @@ public class GameTestsTunnelChemical {
         });
     }
 
-    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
     public void testChemicalPassiveImporterDisabled(GameTestHelper helper) {
         PartPos posImporter = setupPassiveImporter(helper);
         setPassiveInteraction(posImporter, MekanismTunnelsAspects.Write.Chemical.CHEMICALSTACK_IMPORT, false, true);
@@ -753,7 +752,7 @@ public class GameTestsTunnelChemical {
         return posExporter;
     }
 
-    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
     public void testChemicalPassiveExporterIgnoreFilter(GameTestHelper helper) {
         PartPos posExporter = setupPassiveExporter(helper);
         setPassiveInteraction(posExporter, MekanismTunnelsAspects.Write.Chemical.CHEMICALSTACK_EXPORT, true, true);
@@ -767,7 +766,7 @@ public class GameTestsTunnelChemical {
         });
     }
 
-    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
     public void testChemicalPassiveExporterRespectFilter(GameTestHelper helper) {
         PartPos posExporter = setupPassiveExporter(helper);
         setPassiveInteraction(posExporter, MekanismTunnelsAspects.Write.Chemical.CHEMICALSTACK_EXPORT, true, false);
@@ -782,7 +781,7 @@ public class GameTestsTunnelChemical {
         });
     }
 
-    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
     public void testChemicalPassiveExporterDisabled(GameTestHelper helper) {
         PartPos posExporter = setupPassiveExporter(helper);
         setPassiveInteraction(posExporter, MekanismTunnelsAspects.Write.Chemical.CHEMICALSTACK_EXPORT, false, true);
