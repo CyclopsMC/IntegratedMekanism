@@ -30,6 +30,18 @@ description="${description}"
     ordering="NONE"
     side="BOTH"
 [[dependencies.${mod_id}]]
+    modId="mekanism"
+    type="required"
+    versionRange="[${mekanism_version_semver},)"
+    ordering="NONE"
+    side="BOTH"
+[[dependencies.${mod_id}]]
+    modId="mekanismgenerators"
+    type="required"
+    versionRange="[${mekanism_version_semver},)"
+    ordering="NONE"
+    side="BOTH"
+[[dependencies.${mod_id}]]
     modId="neoforge"
     type="required"
     versionRange="[${neoforge_version},)"
