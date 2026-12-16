@@ -33,7 +33,6 @@ import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
-import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.cyclops.commoncapabilities.api.capability.itemhandler.ItemMatch;
 import org.cyclops.commoncapabilities.api.ingredient.IngredientComponent;
@@ -62,7 +61,7 @@ import java.util.UUID;
 
 import static org.cyclops.integrateddynamics.gametest.GameTestHelpersIntegratedDynamics.placeVariableInWriter;
 
-@GameTestHolder(Reference.MOD_ID)
+// Not a @GameTestHolder, as those are always loaded, which crashes without Integrated Tunnels. Registered by ModCompatInitializerIntegratedTunnels.
 @PrefixGameTestTemplate(false)
 public class GameTestsQIOInterface {
 
@@ -136,7 +135,7 @@ public class GameTestsQIOInterface {
 
     // ===== Linking =====
 
-    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
     public void testQIOInterfaceLinkExposesItems(GameTestHelper helper) {
         ServerPlayer owner = helper.makeMockServerPlayerInLevel();
         QIOFrequency frequency = createFrequency(helper, POS.west(3), owner);
@@ -157,7 +156,7 @@ public class GameTestsQIOInterface {
         });
     }
 
-    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
     public void testQIOInterfaceUnlink(GameTestHelper helper) {
         ServerPlayer owner = helper.makeMockServerPlayerInLevel();
         QIOFrequency frequency = createFrequency(helper, POS.west(3), owner);
@@ -180,7 +179,7 @@ public class GameTestsQIOInterface {
                 .thenSucceed();
     }
 
-    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
     public void testQIOInterfaceSeesMekanismChanges(GameTestHelper helper) {
         ServerPlayer owner = helper.makeMockServerPlayerInLevel();
         QIOFrequency frequency = createFrequency(helper, POS.west(3), owner);
@@ -195,7 +194,7 @@ public class GameTestsQIOInterface {
 
     // ===== Transfers =====
 
-    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
     public void testQIOInterfaceImporterIntoQIO(GameTestHelper helper) {
         ServerPlayer owner = helper.makeMockServerPlayerInLevel();
         QIOFrequency frequency = createFrequency(helper, POS.west(3), owner);
@@ -218,7 +217,7 @@ public class GameTestsQIOInterface {
         });
     }
 
-    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
     public void testQIOInterfaceExporterFromQIO(GameTestHelper helper) {
         ServerPlayer owner = helper.makeMockServerPlayerInLevel();
         QIOFrequency frequency = createFrequency(helper, POS.west(3), owner);
@@ -238,7 +237,7 @@ public class GameTestsQIOInterface {
         });
     }
 
-    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
     public void testQIOInterfaceChannels(GameTestHelper helper) {
         ServerPlayer owner = helper.makeMockServerPlayerInLevel();
         QIOFrequency frequencyA = createFrequency(helper, POS.west(3), owner);
@@ -260,7 +259,7 @@ public class GameTestsQIOInterface {
         });
     }
 
-    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
     public void testQIOInterfaceStorageMatching(GameTestHelper helper) {
         ServerPlayer owner = helper.makeMockServerPlayerInLevel();
         QIOFrequency frequency = createFrequency(helper, POS.west(3), owner);
@@ -291,7 +290,7 @@ public class GameTestsQIOInterface {
 
     // ===== Errors =====
 
-    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
     public void testQIOInterfaceFrequencyNotFound(GameTestHelper helper) {
         ServerPlayer owner = helper.makeMockServerPlayerInLevel();
         PartPos pos = placeInterface(helper, POS, Direction.UP);
@@ -301,7 +300,7 @@ public class GameTestsQIOInterface {
         helper.succeed();
     }
 
-    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
     public void testQIOInterfaceFrequencyDeleted(GameTestHelper helper) {
         ServerPlayer owner = helper.makeMockServerPlayerInLevel();
         QIOFrequency frequency = createFrequency(helper, POS.west(3), owner);
@@ -318,7 +317,7 @@ public class GameTestsQIOInterface {
         });
     }
 
-    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
     public void testQIOInterfacePrivateFrequency(GameTestHelper helper) {
         ServerPlayer owner = helper.makeMockServerPlayerInLevel();
         ServerPlayer other = helper.makeMockServerPlayerInLevel();
@@ -343,7 +342,7 @@ public class GameTestsQIOInterface {
                 .thenSucceed();
     }
 
-    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
     public void testQIOInterfaceSameFrequencyTwice(GameTestHelper helper) {
         ServerPlayer owner = helper.makeMockServerPlayerInLevel();
         QIOFrequency frequency = createFrequency(helper, POS.west(3), owner);
@@ -361,7 +360,7 @@ public class GameTestsQIOInterface {
 
     // ===== Items and configuration =====
 
-    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
     public void testQIOInterfaceItemPersistence(GameTestHelper helper) {
         ServerPlayer owner = helper.makeMockServerPlayerInLevel();
         QIOFrequency publicFrequency = createFrequency(helper, POS.west(3), owner);
@@ -392,7 +391,7 @@ public class GameTestsQIOInterface {
         });
     }
 
-    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
     public void testQIOInterfaceStatePersistence(GameTestHelper helper) {
         ServerPlayer owner = helper.makeMockServerPlayerInLevel();
         QIOFrequency frequency = createFrequency(helper, POS.west(3), owner, uniqueFrequency(), SecurityMode.PRIVATE);
@@ -418,7 +417,7 @@ public class GameTestsQIOInterface {
         helper.succeed();
     }
 
-    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
     public void testQIOInterfaceConfigurationCard(GameTestHelper helper) {
         ServerPlayer owner = helper.makeMockServerPlayerInLevel();
         QIOFrequency frequency = createFrequency(helper, POS.west(3), owner);
@@ -443,7 +442,7 @@ public class GameTestsQIOInterface {
         });
     }
 
-    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
     public void testQIOInterfaceContainer(GameTestHelper helper) {
         ServerPlayer owner = helper.makeMockServerPlayerInLevel();
         ServerPlayer other = helper.makeMockServerPlayerInLevel();
@@ -475,7 +474,7 @@ public class GameTestsQIOInterface {
                 .thenSucceed();
     }
 
-    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
     public void testQIOInterfaceFrequencyList(GameTestHelper helper) {
         ServerPlayer owner = helper.makeMockServerPlayerInLevel();
         ServerPlayer other = helper.makeMockServerPlayerInLevel();
