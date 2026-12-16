@@ -347,7 +347,8 @@ processResources {
             'commoncapabilities_version'            : commoncapabilities_version,
             'commoncapabilities_version_semver'     : commoncapabilities_version.replaceAll("-.*\$", ""),
             'integrateddynamics_version'            : integrateddynamics_version,
-            'integrateddynamics_version_semver'     : integrateddynamics_version.replaceAll("-.*\$", "")
+            'integrateddynamics_version_semver'     : integrateddynamics_version.replaceAll("-.*\$", ""),
+            'mekanism_version_semver'               : mekanism_version.replaceAll("^.*-", "").replaceAll("\\.[0-9]+\$", "")
     ]
 
     filesMatching(['pack.mcmeta', 'META-INF/mods.toml', 'META-INF/neoforge.mods.toml', 'mixins.*.json']) {
