@@ -9,12 +9,16 @@ import org.cyclops.cyclopscore.init.ModBase;
 import org.cyclops.cyclopscore.modcompat.ICompatInitializer;
 import org.cyclops.integratedmekanism.IntegratedMekanism;
 import org.cyclops.integratedmekanism.gametest.GameTestsChemicalBattery;
+import org.cyclops.integratedmekanism.ingredient.MekanismIngredientComponents;
 import org.cyclops.integratedmekanism.modcompat.integratedstorage.battery.BlockChemicalBatteryConfig;
+import org.cyclops.integratedmekanism.modcompat.integratedstorage.battery.ChemicalBatteryType;
 import org.cyclops.integratedmekanism.modcompat.integratedstorage.battery.MekanismBatteryTypes;
 import org.cyclops.integratedmekanism.modcompat.integratedstorage.capability.ChemicalHandlerBattery;
 import org.cyclops.integratedmekanism.modcompat.integratedstorage.client.ChemicalBatteryTypeClients;
+import org.cyclops.integratedstorage.block.BlockIngredientBattery;
 import org.cyclops.integratedstorage.blockentity.BlockEntityIngredientBatteryConfig;
 import org.cyclops.integratedstorage.capability.ingredient.IngredientComponentStorageBattery;
+import org.cyclops.integratedstorage.command.CommandTestBattery;
 
 /**
  * @author rubensworks
@@ -30,7 +34,8 @@ public class ModCompatInitializerIntegratedStorage implements ICompatInitializer
         ModBase<?> modBase = (ModBase<?>) mod;
 
         // These configs only register during RegisterEvent, so adding them after config loading is fine
-        modBase.getConfigHandler().addConfigurable(new BlockChemicalBatteryConfig(modBase, false));
+        BlockChemicalBatteryConfig batteryConfig = new BlockChemicalBatteryConfig(modBase, false);
+        modBase.getConfigHandler().addConfigurable(batteryConfig);
         modBase.getConfigHandler().addConfigurable(new BlockChemicalBatteryConfig(modBase, true));
         modBase.getConfigHandler().addConfigurable(new BlockEntityIngredientBatteryConfig(modBase, MekanismBatteryTypes.CHEMICAL));
 
@@ -38,6 +43,9 @@ public class ModCompatInitializerIntegratedStorage implements ICompatInitializer
         if (mod.getModHelpers().getMinecraftHelpers().isClientSide()) {
             ChemicalBatteryTypeClients.register(modBase);
         }
+
+        CommandTestBattery.registerKind(new CommandTestBattery.Kind<>("chemical", () -> MekanismIngredientComponents.INGREDIENT_CHEMICALSTACK,
+                () -> (BlockIngredientBattery) batteryConfig.getInstance(), level -> ChemicalBatteryType.getAllPrototypes()));
 
         modBase.getModEventBus().addListener(this::registerCapabilities);
         modBase.getModEventBus().addListener((RegisterGameTestsEvent event) -> event.register(GameTestsChemicalBattery.class));

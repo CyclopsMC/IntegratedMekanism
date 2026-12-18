@@ -1,6 +1,7 @@
 package org.cyclops.integratedmekanism.modcompat.integratedstorage.battery;
 
 import com.mojang.serialization.Codec;
+import mekanism.api.MekanismAPI;
 import mekanism.api.chemical.ChemicalStack;
 import mekanism.api.chemical.IChemicalHandler;
 import mekanism.common.capabilities.Capabilities;
@@ -16,6 +17,7 @@ import org.cyclops.integratedmekanism.ingredient.MekanismIngredientComponents;
 import org.cyclops.integratedstorage.api.battery.IBatteryType;
 import org.cyclops.integratedstorage.core.store.IStoreCapacityPolicy;
 
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -83,6 +85,16 @@ public class ChemicalBatteryType implements IBatteryType<ChemicalStack, Integer>
     @Override
     public Component getName(ChemicalStack prototype) {
         return prototype.getTextComponent();
+    }
+
+    /**
+     * @return One of each chemical, in registry order.
+     */
+    public static List<ChemicalStack> getAllPrototypes() {
+        return MekanismAPI.CHEMICAL_REGISTRY.holders()
+                .filter(chemical -> !chemical.is(MekanismAPI.EMPTY_CHEMICAL_KEY))
+                .map(chemical -> new ChemicalStack(chemical, 1))
+                .toList();
     }
 
 }
