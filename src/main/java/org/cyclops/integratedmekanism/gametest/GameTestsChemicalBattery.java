@@ -40,7 +40,6 @@ import org.cyclops.integratedmekanism.IntegratedMekanism;
 import org.cyclops.integratedmekanism.Reference;
 import org.cyclops.integratedmekanism.ingredient.ChemicalMatch;
 import org.cyclops.integratedmekanism.ingredient.MekanismIngredientComponents;
-import org.cyclops.integratedmekanism.modcompat.integratedstorage.battery.ChemicalBatteryType;
 import org.cyclops.integratedmekanism.modcompat.integratedstorage.battery.MekanismBatteryTypes;
 import org.cyclops.integratedstorage.RegistryEntries;
 import org.cyclops.integratedstorage.block.BlockIngredientBatteryConfig;
@@ -104,7 +103,7 @@ public class GameTestsChemicalBattery {
     private static ItemStack giveTestBattery(GameTestHelper helper, String arguments, int expectedResult) {
         FakePlayer player = player(helper);
         try {
-            int result = helper.getLevel().getServer().getCommands().getDispatcher().execute("integratedstorage testbattery chemical" + arguments,
+            int result = helper.getLevel().getServer().getCommands().getDispatcher().execute("integratedstorage testbattery integratedmekanism:chemical" + arguments,
                     player.createCommandSourceStack().withPermission(2).withSuppressedOutput());
             helper.assertValueEqual(result, expectedResult, "command result");
         } catch (CommandSyntaxException e) {
@@ -314,7 +313,7 @@ public class GameTestsChemicalBattery {
         helper.assertValueEqual(battery.get(RegistryEntries.COMPONENT_CAPACITY), (long) GeneralConfig.chemicalBatteryCapacity, "capacity");
         IIngredientStore<ChemicalStack, Integer> store = store(battery);
         helper.assertValueEqual(store.getTypeCount(), 3, "types");
-        for (ChemicalStack prototype : ChemicalBatteryType.getAllPrototypes().subList(0, 3)) {
+        for (ChemicalStack prototype : MekanismBatteryTypes.CHEMICAL.getKnownPrototypes(helper.getLevel()).subList(0, 3)) {
             helper.assertValueEqual(amount(store, prototype), 1000L, "amount of " + prototype);
         }
         IChemicalHandler handler = battery.getCapability(Capabilities.CHEMICAL.item());
@@ -324,7 +323,7 @@ public class GameTestsChemicalBattery {
 
     @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID)
     public void testChemicalTestBatteryCommandAllChemicals(GameTestHelper helper) {
-        List<ChemicalStack> prototypes = ChemicalBatteryType.getAllPrototypes();
+        List<ChemicalStack> prototypes = MekanismBatteryTypes.CHEMICAL.getKnownPrototypes(helper.getLevel());
         helper.assertTrue(prototypes.size() > 10, "chemicals of Mekanism");
         helper.assertTrue(prototypes.stream().noneMatch(ChemicalStack::isEmpty), "no empty chemical");
         ItemStack battery = giveTestBattery(helper, "", prototypes.size());

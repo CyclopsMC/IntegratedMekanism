@@ -10,6 +10,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import org.cyclops.commoncapabilities.api.ingredient.IngredientComponent;
 import org.cyclops.integratedmekanism.GeneralConfig;
 import org.cyclops.integratedmekanism.Reference;
@@ -90,7 +91,8 @@ public class ChemicalBatteryType implements IBatteryType<ChemicalStack, Integer>
     /**
      * @return One of each chemical, in registry order.
      */
-    public static List<ChemicalStack> getAllPrototypes() {
+    @Override
+    public List<ChemicalStack> getKnownPrototypes(Level level) {
         return MekanismAPI.CHEMICAL_REGISTRY.holders()
                 .filter(chemical -> !chemical.is(MekanismAPI.EMPTY_CHEMICAL_KEY))
                 .map(chemical -> new ChemicalStack(chemical, 1))
