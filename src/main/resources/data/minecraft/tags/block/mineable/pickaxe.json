@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "integratedmekanism:chemical_battery",
+      "required": false
+    },
+    {
+      "id": "integratedmekanism:chemical_battery_creative",
+      "required": false
+    }
+  ]
+}

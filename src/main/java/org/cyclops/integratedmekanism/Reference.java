@@ -21,5 +21,6 @@ public class Reference {
     public static final String MOD_INTEGRATEDCRAFTING = "integratedcrafting";
     public static final String MOD_INTEGRATEDSCRIPTING = "integratedscripting";
     public static final String MOD_INTEGRATEDREST = "integratedrest";
+    public static final String MOD_INTEGRATEDSTORAGE = "integratedstorage";
 
 }

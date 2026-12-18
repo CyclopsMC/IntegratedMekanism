@@ -1,0 +1,88 @@
+package org.cyclops.integratedmekanism.modcompat.integratedstorage.battery;
+
+import com.mojang.serialization.Codec;
+import mekanism.api.chemical.ChemicalStack;
+import mekanism.api.chemical.IChemicalHandler;
+import mekanism.common.capabilities.Capabilities;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+import org.cyclops.commoncapabilities.api.ingredient.IngredientComponent;
+import org.cyclops.integratedmekanism.GeneralConfig;
+import org.cyclops.integratedmekanism.Reference;
+import org.cyclops.integratedmekanism.ingredient.MekanismIngredientComponents;
+import org.cyclops.integratedstorage.api.battery.IBatteryType;
+import org.cyclops.integratedstorage.core.store.IStoreCapacityPolicy;
+
+import java.util.Locale;
+
+/**
+ * Batteries that store Mekanism chemicals, in mB.
+ * @author rubensworks
+ */
+public class ChemicalBatteryType implements IBatteryType<ChemicalStack, Integer> {
+
+    private static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(Reference.MOD_ID, "chemical");
+
+    @Override
+    public ResourceLocation getId() {
+        return ID;
+    }
+
+    @Override
+    public IngredientComponent<ChemicalStack, Integer> getIngredientComponent() {
+        return MekanismIngredientComponents.INGREDIENT_CHEMICALSTACK;
+    }
+
+    @Override
+    public long getBaseCapacity() {
+        return GeneralConfig.chemicalBatteryCapacity;
+    }
+
+    @Override
+    public IStoreCapacityPolicy<ChemicalStack> getCapacityPolicy() {
+        return IStoreCapacityPolicy.ofTypeOverhead(Math.max(0, GeneralConfig.chemicalBatteryTypeOverhead));
+    }
+
+    @Override
+    public Component formatQuantity(long quantity) {
+        return Component.translatable("general.integratedmekanism.chemical_amount", String.format(Locale.ROOT, "%,d", quantity));
+    }
+
+    @Override
+    public Codec<ChemicalStack> getPrototypeCodec() {
+        return ChemicalStack.CODEC;
+    }
+
+    @Override
+    public StreamCodec<RegistryFriendlyByteBuf, ChemicalStack> getPrototypeStreamCodec() {
+        return ChemicalStack.STREAM_CODEC;
+    }
+
+    @Override
+    public boolean canStore(ChemicalStack instance) {
+        return !instance.isEmpty();
+    }
+
+    @Override
+    public ChemicalStack getPrototype(ItemStack itemStack) {
+        IChemicalHandler handler = itemStack.getCapability(Capabilities.CHEMICAL.item());
+        if (handler != null) {
+            for (int tank = 0; tank < handler.getChemicalTanks(); tank++) {
+                ChemicalStack chemicalStack = handler.getChemicalInTank(tank);
+                if (!chemicalStack.isEmpty()) {
+                    return chemicalStack.copyWithAmount(1);
+                }
+            }
+        }
+        return ChemicalStack.EMPTY;
+    }
+
+    @Override
+    public Component getName(ChemicalStack prototype) {
+        return prototype.getTextComponent();
+    }
+
+}

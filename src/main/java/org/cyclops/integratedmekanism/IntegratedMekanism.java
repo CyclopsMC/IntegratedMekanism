@@ -37,6 +37,7 @@ import org.cyclops.integratedmekanism.logicprogrammer.MekanismLogicProgrammerEle
 import org.cyclops.integratedmekanism.logicprogrammer.MekanismLogicProgrammerIngredientConverters;
 import org.cyclops.integratedmekanism.modcompat.integratedrest.ModCompatIntegratedRest;
 import org.cyclops.integratedmekanism.modcompat.integratedscripting.ModCompatIntegratedScripting;
+import org.cyclops.integratedmekanism.modcompat.integratedstorage.ModCompatIntegratedStorage;
 import org.cyclops.integratedmekanism.modcompat.integratedterminals.ModCompatIntegratedTerminals;
 import org.cyclops.integratedmekanism.modcompat.integratedtunnels.ModCompatIntegratedTunnels;
 import org.cyclops.integratedmekanism.network.NetworkCapabilityConstructorsMekanism;
@@ -88,6 +89,7 @@ public class IntegratedMekanism extends ModBaseVersionable<IntegratedMekanism> {
         modCompatLoader.addModCompat(new ModCompatIntegratedTerminals());
         modCompatLoader.addModCompat(new ModCompatIntegratedScripting());
         modCompatLoader.addModCompat(new ModCompatIntegratedRest());
+        modCompatLoader.addModCompat(new ModCompatIntegratedStorage());
     }
 
     protected void onRegistriesLoad(RegisterEvent event) {

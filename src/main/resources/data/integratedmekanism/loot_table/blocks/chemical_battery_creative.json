@@ -1,0 +1,25 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "integratedstorage"
+    }
+  ],
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "function": "integratedstorage:copy_battery_data"
+            }
+          ],
+          "name": "integratedmekanism:chemical_battery_creative"
+        }
+      ]
+    }
+  ]
+}
