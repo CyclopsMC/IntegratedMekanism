@@ -6,6 +6,7 @@
 
     "_comment": "Blocks",
     "block.integratedmekanism.chemical_battery": "Chemical Battery",
+    "block.integratedmekanism.chemical_battery.info": "Place in a crafting grid with other Chemical Batteries to combine their capacity and contents.",
     "block.integratedmekanism.chemical_battery_creative": "Creative Chemical Battery",
     "block.integratedmekanism.chemical_battery_creative.info": "Provides infinite amount of the configured chemicals. In creative mode, right-click with a chemical container to configure.",
     "gui.integratedstorage.battery.types.integratedmekanism.chemical": "Chemical types: %s",
