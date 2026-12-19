@@ -1,6 +1,7 @@
 package org.cyclops.integratedmekanism.modcompat.integratedtunnels.aspect;
 
 import com.google.common.collect.Iterators;
+import com.google.common.math.LongMath;
 import mekanism.api.chemical.ChemicalStack;
 import net.minecraft.resources.ResourceLocation;
 import org.cyclops.commoncapabilities.api.ingredient.storage.IIngredientComponentStorage;
@@ -28,7 +29,7 @@ public class MekanismTunnelsAspects {
             public static final IAspectRead<ValueTypeLong.ValueLong, ValueTypeLong>
                     LONG_COUNT = MekanismTunnelsAspectReadBuilders.Network.Chemical.BUILDER_LONG
                     .handle(MekanismTunnelsAspectReadBuilders.Network.Chemical.PROP_GET_CHANNELINDEX)
-                    .handle(channel -> channel.stream().mapToLong(ChemicalStack::getAmount).sum())
+                    .handle(channel -> channel.stream().mapToLong(ChemicalStack::getAmount).reduce(0, LongMath::saturatedAdd))
                     .handle(AspectReadBuilders.PROP_GET_LONG, "count")
                     .buildRead();
             public static final IAspectRead<ValueTypeLong.ValueLong, ValueTypeLong>
