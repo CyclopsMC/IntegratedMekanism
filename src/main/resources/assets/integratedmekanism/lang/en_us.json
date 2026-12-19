@@ -8,6 +8,11 @@
     "block.integratedmekanism.chemical_battery": "Chemical Battery",
     "block.integratedmekanism.chemical_battery_creative": "Creative Chemical Battery",
     "block.integratedmekanism.chemical_battery_creative.info": "Provides infinite amount of the configured chemicals. In creative mode, right-click with a chemical container to configure.",
+    "gui.integratedstorage.battery.types.integratedmekanism.chemical": "Chemical types: %s",
+    "gui.integratedstorage.battery.more_types.integratedmekanism.chemical": "%s more chemical types",
+    "gui.integratedstorage.battery.locked.integratedmekanism.chemical": "Lock chemical types",
+    "tooltip.integratedstorage.battery.types_estimate.integratedmekanism.chemical": "Chemical types: up to %s",
+    "tooltip.integratedstorage.battery.locked.integratedmekanism.chemical": "Chemical types locked",
 
     "_comment": "Recipe components",
     "recipecomponent.mekanism.chemicalstack": "Chemical",
