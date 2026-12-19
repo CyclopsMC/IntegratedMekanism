@@ -42,6 +42,12 @@ description="${description}"
     ordering="NONE"
     side="BOTH"
 [[dependencies.${mod_id}]]
+    modId="integratedstorage"
+    type="optional"
+    versionRange="[${integratedstorage_version_semver},)"
+    ordering="AFTER"
+    side="BOTH"
+[[dependencies.${mod_id}]]
     modId="neoforge"
     type="required"
     versionRange="[${neoforge_version},)"

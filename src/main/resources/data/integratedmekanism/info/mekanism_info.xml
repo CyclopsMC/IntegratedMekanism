@@ -69,6 +69,14 @@
         <appendix type="minecraft:crafting">integratedmekanism:crafting/part_interface_qio</appendix>
     </section>
 
+    <section name="info_book.integratedmekanism.manual.storage">
+        <tag type="mod">integratedstorage</tag>
+        <tag>integratedmekanism:chemical_battery</tag>
+        <paragraph>info_book.integratedmekanism.manual.storage.text1</paragraph>
+        <paragraph>info_book.integratedmekanism.manual.storage.text2</paragraph>
+        <appendix type="minecraft:crafting">integratedmekanism:crafting/chemical_battery</appendix>
+    </section>
+
     <section name="info_book.integratedmekanism.manual.terminals">
         <tag type="mod">integratedterminals</tag>
         <paragraph>info_book.integratedmekanism.manual.terminals.text1</paragraph>

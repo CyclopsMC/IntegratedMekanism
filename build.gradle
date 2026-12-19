@@ -188,6 +188,14 @@ dependencies {
         implementation "org.cyclops.integratedrest:integratedrest-${project.minecraft_version}-neoforge:${project.integratedrest_version}"
     }
 
+    if(secrets.integratedstorage_version_local) {
+        implementation "org.cyclops.integratedstorage:integratedstorage-${project.minecraft_version}-neoforge:${secrets.integratedstorage_version_local}"
+    } else {
+        implementation("org.cyclops.integratedstorage:integratedstorage-${project.minecraft_version}-neoforge:${project.integratedstorage_version}") {
+            transitive = false
+        }
+    }
+
     if(secrets.commoncapabilities_version_local) {
         implementation "org.cyclops.commoncapabilities:commoncapabilities-${project.minecraft_version}-neoforge:${secrets.commoncapabilities_version_local}:deobf"
     } else {
@@ -348,6 +356,7 @@ processResources {
             'commoncapabilities_version_semver'     : commoncapabilities_version.replaceAll("-.*\$", ""),
             'integrateddynamics_version'            : integrateddynamics_version,
             'integrateddynamics_version_semver'     : integrateddynamics_version.replaceAll("-.*\$", ""),
+            'integratedstorage_version_semver'      : integratedstorage_version.replaceAll("-.*\$", ""),
             'mekanism_version_semver'               : mekanism_version.replaceAll("^.*-", "").replaceAll("\\.[0-9]+\$", "")
     ]
 
