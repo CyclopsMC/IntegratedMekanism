@@ -2,6 +2,7 @@ package org.cyclops.integratedmekanism.ingredient;
 
 import com.google.common.collect.Iterables;
 import com.google.common.collect.Iterators;
+import com.google.common.math.LongMath;
 import mekanism.api.Action;
 import mekanism.api.chemical.ChemicalStack;
 import mekanism.api.chemical.IChemicalHandler;
@@ -98,7 +99,7 @@ public class IngredientComponentStorageWrapperHandlerChemicalStack<C>
         public long getMaxQuantity() {
             long sum = 0;
             for (int i = 0; i < storage.getChemicalTanks(); i++) {
-                sum = Math.addExact(sum, storage.getChemicalTankCapacity(i));
+                sum = LongMath.saturatedAdd(sum, storage.getChemicalTankCapacity(i));
             }
             return sum;
         }

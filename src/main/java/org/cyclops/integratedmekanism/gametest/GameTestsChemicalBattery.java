@@ -35,12 +35,16 @@ import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.cyclops.commoncapabilities.api.ingredient.storage.IIngredientComponentStorage;
+import org.cyclops.integrateddynamics.core.evaluate.variable.ValueTypeLong;
 import org.cyclops.integratedmekanism.GeneralConfig;
 import org.cyclops.integratedmekanism.IntegratedMekanism;
 import org.cyclops.integratedmekanism.Reference;
 import org.cyclops.integratedmekanism.ingredient.ChemicalMatch;
+import org.cyclops.integratedmekanism.ingredient.IngredientComponentStorageWrapperHandlerChemicalStack;
 import org.cyclops.integratedmekanism.ingredient.MekanismIngredientComponents;
 import org.cyclops.integratedmekanism.modcompat.integratedstorage.battery.MekanismBatteryTypes;
+import org.cyclops.integratedmekanism.part.PartTypesMekanism;
+import org.cyclops.integratedmekanism.part.aspect.MekanismAspects;
 import org.cyclops.integratedstorage.RegistryEntries;
 import org.cyclops.integratedstorage.block.BlockIngredientBatteryConfig;
 import org.cyclops.integratedstorage.blockentity.BlockEntityIngredientBattery;
@@ -52,6 +56,8 @@ import org.cyclops.integratedstorage.core.store.IIngredientStore;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+
+import static org.cyclops.integrateddynamics.gametest.GameTestHelpersIntegratedDynamics.testReadAspect;
 
 // Not a @GameTestHolder, as those are always loaded, which crashes without Integrated Storage. Registered by ModCompatInitializerIntegratedStorage.
 @PrefixGameTestTemplate(false)
@@ -213,6 +219,36 @@ public class GameTestsChemicalBattery {
         for (int i = 0; i < 3; i++) {
             assertChemical(helper, handler.extractChemical(hydrogen(100000), Action.EXECUTE), hydrogen(100000), "extracted from creative");
         }
+        helper.succeed();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void creativeBattery(GameTestHelper helper, BlockPos pos, ChemicalStack... chemicals) {
+        CreativeIngredientStore<ChemicalStack, Integer> store = (CreativeIngredientStore<ChemicalStack, Integer>) battery(helper, pos, true).getStore();
+        for (ChemicalStack chemical : chemicals) {
+            store.add(chemical);
+        }
+    }
+
+    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID)
+    public void testCreativeChemicalBatteryReadAmountTotal(GameTestHelper helper) {
+        creativeBattery(helper, POS.west(), hydrogen(1), oxygen(1));
+        testReadAspect(POS, helper, PartTypesMekanism.CHEMICAL_READER, MekanismAspects.Read.Chemical.LONG_AMOUNTTOTAL, ValueTypeLong.ValueLong.of(Long.MAX_VALUE));
+    }
+
+    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID)
+    public void testCreativeChemicalBatteryReadCapacityTotal(GameTestHelper helper) {
+        creativeBattery(helper, POS.west(), hydrogen(1));
+        testReadAspect(POS, helper, PartTypesMekanism.CHEMICAL_READER, MekanismAspects.Read.Chemical.LONG_CAPACITYTOTAL, ValueTypeLong.ValueLong.of(Long.MAX_VALUE));
+    }
+
+    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID)
+    public void testCreativeChemicalBatteryWrappedMaxQuantity(GameTestHelper helper) {
+        creativeBattery(helper, POS, hydrogen(1));
+        IIngredientComponentStorage<ChemicalStack, Integer> storage = new IngredientComponentStorageWrapperHandlerChemicalStack<>(
+                MekanismIngredientComponents.INGREDIENT_CHEMICALSTACK, Capabilities.CHEMICAL.block())
+                .wrapComponentStorage(handler(helper, POS, Direction.UP));
+        helper.assertValueEqual(storage.getMaxQuantity(), Long.MAX_VALUE, "max quantity");
         helper.succeed();
     }
 
