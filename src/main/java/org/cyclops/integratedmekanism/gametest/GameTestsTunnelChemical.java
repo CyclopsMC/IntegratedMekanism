@@ -23,8 +23,10 @@ import org.cyclops.integrateddynamics.api.part.write.IPartStateWriter;
 import org.cyclops.integrateddynamics.core.block.IgnoredBlockStatus;
 import org.cyclops.integrateddynamics.core.evaluate.variable.ValueTypeBoolean;
 import org.cyclops.integrateddynamics.core.evaluate.variable.ValueTypeList;
+import org.cyclops.integrateddynamics.core.evaluate.variable.ValueTypeLong;
 import org.cyclops.integrateddynamics.core.evaluate.variable.ValueTypes;
 import org.cyclops.integrateddynamics.core.helper.PartHelpers;
+import org.cyclops.integrateddynamics.core.part.PartTypes;
 import org.cyclops.integratedmekanism.Reference;
 import org.cyclops.integratedmekanism.modcompat.integratedtunnels.aspect.MekanismTunnelsAspects;
 import org.cyclops.integratedmekanism.modcompat.integratedtunnels.part.PartTypesMekanismTunnels;
@@ -34,6 +36,7 @@ import org.cyclops.integratedtunnels.part.aspect.TunnelAspectWriteBuilders;
 
 import static org.cyclops.integrateddynamics.gametest.GameTestHelpersIntegratedDynamics.createVariableForValue;
 import static org.cyclops.integrateddynamics.gametest.GameTestHelpersIntegratedDynamics.placeVariableInWriter;
+import static org.cyclops.integrateddynamics.gametest.GameTestHelpersIntegratedDynamics.testReadAspect;
 import static org.cyclops.integratedtunnels.gametest.GameTestHelpersIntegratedTunnels.setPassiveInteraction;
 
 // Not a @GameTestHolder, as those are always loaded, which crashes without Integrated Tunnels. Registered by ModCompatInitializerIntegratedTunnels.
@@ -52,6 +55,29 @@ public class GameTestsTunnelChemical {
             chemicalTank.getConfig().getConfig(TransmissionType.CHEMICAL).setDataType(DataType.INPUT_OUTPUT, relativeSide);
         }
         return chemicalTank;
+    }
+
+    public static TileEntityChemicalTank setCreativeTank(GameTestHelper helper, BlockPos pos, ChemicalStack chemicalStack) {
+        helper.setBlock(pos, MekanismBlocks.CREATIVE_CHEMICAL_TANK.get());
+        TileEntityChemicalTank chemicalTank = helper.getBlockEntity(pos);
+        for (RelativeSide relativeSide : RelativeSide.values()) {
+            chemicalTank.getConfig().getConfig(TransmissionType.CHEMICAL).setDataType(DataType.INPUT_OUTPUT, relativeSide);
+        }
+        chemicalTank.getChemicalTank().setStack(chemicalStack);
+        return chemicalTank;
+    }
+
+    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
+    public void testChemicalNetworkCountPastLongRange(GameTestHelper helper) {
+        testReadAspect(POS, helper, PartTypes.NETWORK_READER, MekanismTunnelsAspects.Read.Chemical.LONG_COUNT, ValueTypeLong.ValueLong.of(Long.MAX_VALUE));
+
+        // Read network with two interfaces to creative tanks, of which only the sum exceeds the long range
+        long amount = Long.MAX_VALUE / 2 + 1;
+        helper.setBlock(POS.west(), RegistryEntries.BLOCK_CABLE.value());
+        PartHelpers.addPart(helper.getLevel(), helper.absolutePos(POS.west()), Direction.NORTH, PartTypesMekanismTunnels.INTERFACE_CHEMICAL, new ItemStack(PartTypesMekanismTunnels.INTERFACE_CHEMICAL.getItem()));
+        PartHelpers.addPart(helper.getLevel(), helper.absolutePos(POS.west()), Direction.SOUTH, PartTypesMekanismTunnels.INTERFACE_CHEMICAL, new ItemStack(PartTypesMekanismTunnels.INTERFACE_CHEMICAL.getItem()));
+        setCreativeTank(helper, POS.west().north(), new ChemicalStack(MekanismChemicals.HYDROGEN, amount));
+        setCreativeTank(helper, POS.west().south(), new ChemicalStack(MekanismChemicals.OXYGEN, amount));
     }
 
     @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)

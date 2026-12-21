@@ -33,6 +33,10 @@ public class GeneralConfig extends DummyConfig {
     public static int importerWorldChemicalBaseConsumptionEnabled = 32;
     @ConfigurablePropertyCommon(category = "general", comment = "The base energy usage for the world chemical importer when it does not have a variable.", minimalValue = 0, configLocation = ModConfigLocation.SERVER)
     public static int importerWorldChemicalBaseConsumptionDisabled = 1;
+    @ConfigurablePropertyCommon(category = "general", comment = "The capacity (in mB) of a new chemical battery, if Integrated Storage is installed.", minimalValue = 0, configLocation = ModConfigLocation.SERVER)
+    public static long chemicalBatteryCapacity = 256000;
+    @ConfigurablePropertyCommon(category = "general", comment = "The capacity (in mB) that each distinct chemical type takes up in chemical batteries, on top of chemical amount.", minimalValue = 0, requiresWorldRestart = true, configLocation = ModConfigLocation.SERVER)
+    public static long chemicalBatteryTypeOverhead = 0;
     @ConfigurablePropertyCommon(category = "machine", comment = "The number that should be selected when clicking on a chemical in the storage terminal.", isCommandable = true)
     public static int guiStorageChemicalInitialQuantity = 100000;
     @ConfigurablePropertyCommon(category = "machine", comment = "The number that should be removed when right-clicking when a chemical is selected in the storage terminal.", isCommandable = true)

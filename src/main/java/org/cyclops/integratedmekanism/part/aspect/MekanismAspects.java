@@ -65,9 +65,9 @@ public class MekanismAspects {
                             try {
                                 amount = Math.addExact(amount, tankInfo.getChemicalInTank(i).getAmount());
                             } catch (ArithmeticException e) {
-                                amount = Integer.MAX_VALUE;
+                                amount = Long.MAX_VALUE;
                             }
-                            if (amount == Integer.MAX_VALUE) {
+                            if (amount == Long.MAX_VALUE) {
                                 break;
                             }
                         }
@@ -84,9 +84,9 @@ public class MekanismAspects {
                             try {
                                 capacity = Math.addExact(capacity, tankInfo.getChemicalTankCapacity(i));
                             } catch (ArithmeticException e) {
-                                capacity = Integer.MAX_VALUE;
+                                capacity = Long.MAX_VALUE;
                             }
-                            if (capacity == Integer.MAX_VALUE) {
+                            if (capacity == Long.MAX_VALUE) {
                                 break;
                             }
                         }

@@ -1,0 +1,8 @@
+{
+  "parent": "block/cube_bottom_top",
+  "textures": {
+    "top": "integratedmekanism:block/chemical_battery_up",
+    "bottom": "integratedmekanism:block/chemical_battery_up",
+    "side": "integratedmekanism:block/chemical_battery_side"
+  }
+}
