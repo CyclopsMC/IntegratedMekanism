@@ -1,0 +1,11 @@
+As always, don't forget to backup your world before updating!
+Requires CyclopsCore version 1.30.5 or higher.
+
+Additions:
+* Add Chemical Battery when Integrated Storage is installed (#37)
+
+Changes:
+* Declare Mekanism and Mekanism Generators as proper dependencies (#33)
+
+Fixes:
+* Only load Integrated Tunnels and Crafting game tests when present (#32)
