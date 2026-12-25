@@ -5,7 +5,6 @@ org.cyclops.integratedmekanism.capability.temperature
 org.cyclops.integratedmekanism.capability.worker
 org.cyclops.integratedmekanism.client.render.value
 org.cyclops.integratedmekanism.core
-org.cyclops.integratedmekanism.core.predicate
 org.cyclops.integratedmekanism.gametest
 org.cyclops.integratedmekanism.gametest.integration
 org.cyclops.integratedmekanism.ingredient
@@ -26,6 +25,7 @@ org.cyclops.integratedmekanism.modcompat.integratedtunnels.aspect
 org.cyclops.integratedmekanism.modcompat.integratedtunnels.aspect.listproxy
 org.cyclops.integratedmekanism.modcompat.integratedtunnels.aspect.operator
 org.cyclops.integratedmekanism.modcompat.integratedtunnels.part
+org.cyclops.integratedmekanism.modcompat.integratedtunnels.predicate
 org.cyclops.integratedmekanism.modcompat.integratedtunnels.qio
 org.cyclops.integratedmekanism.modcompat.jei
 org.cyclops.integratedmekanism.network
