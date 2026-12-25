@@ -1,12 +1,10 @@
 package org.cyclops.integratedmekanism.logicprogrammer;
 
 import com.google.common.collect.Lists;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import org.cyclops.cyclopscore.inventory.container.ContainerExtended;
 import org.cyclops.integrateddynamics.api.client.gui.subgui.ISubGui;
 import org.cyclops.integrateddynamics.client.gui.container.ContainerScreenLogicProgrammerBase;
-import org.cyclops.integrateddynamics.core.logicprogrammer.RenderPattern;
+import org.cyclops.integrateddynamics.core.logicprogrammer.client.RenderPattern;
 import org.cyclops.integrateddynamics.inventory.container.ContainerLogicProgrammerBase;
 
 import java.util.List;
@@ -14,7 +12,6 @@ import java.util.List;
 /**
  * Sub gui that holds the recipe element value type panel and the panel for setting slot properties.
  */
-@OnlyIn(Dist.CLIENT)
 class ValueTypeRecipeChemicalLPElementMasterSubGui extends RenderPattern<ValueTypeRecipeChemicalLPElement, ContainerScreenLogicProgrammerBase, ContainerLogicProgrammerBase> {
 
     protected final ValueTypeRecipeChemicalLPElementRecipeSubGui subGuiRecipe;

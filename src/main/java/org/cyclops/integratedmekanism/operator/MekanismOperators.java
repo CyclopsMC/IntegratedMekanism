@@ -1,5 +1,7 @@
 package org.cyclops.integratedmekanism.operator;
 
+import mekanism.api.chemical.ChemicalResource;
+import org.cyclops.cyclopscore.helper.IModHelpers;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
@@ -11,13 +13,12 @@ import mekanism.api.datamaps.chemical.attribute.IChemicalCoolant;
 import mekanism.api.radiation.capability.IRadiationEntity;
 import mekanism.common.capabilities.Capabilities;
 import mekanism.common.registries.MekanismDataMapTypes;
-import net.minecraft.ResourceLocationException;
+import net.minecraft.IdentifierException;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.StringUtil;
 import org.cyclops.commoncapabilities.api.ingredient.IMixedIngredients;
 import org.cyclops.commoncapabilities.api.ingredient.MixedIngredients;
-import org.cyclops.cyclopscore.helper.MinecraftHelpers;
 import org.cyclops.integrateddynamics.IntegratedDynamics;
 import org.cyclops.integrateddynamics.api.evaluate.EvaluationException;
 import org.cyclops.integrateddynamics.api.evaluate.operator.IOperator;
@@ -48,7 +49,7 @@ public class MekanismOperators {
 
     private static IOperatorRegistry constructRegistry() {
         // This also allows this registry to be used outside of a minecraft environment.
-        if(MinecraftHelpers.isModdedEnvironment()) {
+        if(IModHelpers.get().getMinecraftHelpers().isModdedEnvironment()) {
             return IntegratedDynamics._instance.getRegistryManager().getRegistry(IOperatorRegistry.class);
         } else {
             return OperatorRegistry.getInstance();
@@ -82,7 +83,7 @@ public class MekanismOperators {
                 ValueObjectTypeItemStack.ValueItemStack a = variables.getValue(0, ValueTypes.OBJECT_ITEMSTACK);
                 return ValueObjectTypeChemicalStack.ValueChemicalStack.of(!a.getRawValue().isEmpty() ?
                         CapabilityHelpers.getChemicalHandler(a.getRawValue())
-                                .map(h -> h.getChemicalTanks() > 0 ? h.getChemicalInTank(0) : ChemicalStack.EMPTY)
+                                .map(h -> h.size() > 0 ? ChemicalHelpers.getStack(h, 0) : ChemicalStack.EMPTY)
                                 .orElse(ChemicalStack.EMPTY) :
                         ChemicalStack.EMPTY);
             }).build());
@@ -97,7 +98,7 @@ public class MekanismOperators {
             .function(MekanismOperatorBuilders.FUNCTION_ITEMSTACK_TO_LONG.build(
                     itemStack -> !itemStack.isEmpty() ?
                             CapabilityHelpers.getChemicalHandler(itemStack)
-                                    .map(h -> h.getChemicalTanks() > 0 ? h.getChemicalTankCapacity(0) : 0)
+                                    .map(h -> h.size() > 0 ? h.getCapacityAsLong(0, ChemicalResource.EMPTY) : 0)
                                     .orElse(0L):
                             0L
             )).build());
@@ -112,7 +113,7 @@ public class MekanismOperators {
     public static final IOperator OBJECT_CHEMICALSTACK_AMOUNT = REGISTRY.register(MekanismOperatorBuilders.CHEMICALSTACK_1_SUFFIX_LONG
             .output(ValueTypes.LONG).symbolOperatorInteract("amount")
             .function(MekanismOperatorBuilders.FUNCTION_CHEMICALSTACK_TO_LONG.build(
-                    ChemicalStack::getAmount
+                    chemicalStack -> (long) chemicalStack.amount()
             )).build());
 
     /**
@@ -121,7 +122,8 @@ public class MekanismOperators {
     public static final IOperator OBJECT_CHEMICALSTACK_TINT = REGISTRY.register(MekanismOperatorBuilders.CHEMICALSTACK_1_SUFFIX_LONG
             .output(ValueTypes.INTEGER).symbolOperatorInteract("tint")
             .function(MekanismOperatorBuilders.FUNCTION_CHEMICALSTACK_TO_INT.build(
-                    ChemicalStack::getChemicalTint
+                    // Strip the alpha channel that tint() now includes
+                    chemicalStack -> chemicalStack.getChemical().tint() & 0xFFFFFF
             )).build());
 
     /**
@@ -191,7 +193,7 @@ public class MekanismOperators {
             .output(MekanismValueTypes.OBJECT_CHEMICALSTACK).symbolOperator("cooled_coolant_of").interactName("cooledCoolantOf")
             .function(MekanismOperatorBuilders.FUNCTION_CHEMICALSTACK_TO_CHEMICALSTACK.build(
                     chemicalStack -> Optional.ofNullable(chemicalStack.getData(MekanismDataMapTypes.INSTANCE.cooledChemicalCoolant()))
-                            .map(coolant -> coolant.heat(chemicalStack.getAmount()))
+                            .map(coolant -> new ChemicalStack(coolant.otherVariant(), chemicalStack.amount()))
                             .orElse(ChemicalStack.EMPTY)
             )).build());
 
@@ -211,7 +213,7 @@ public class MekanismOperators {
             .output(MekanismValueTypes.OBJECT_CHEMICALSTACK).symbolOperator("heated_coolant_of").interactName("heatedCoolantOf")
             .function(MekanismOperatorBuilders.FUNCTION_CHEMICALSTACK_TO_CHEMICALSTACK.build(
                     chemicalStack -> Optional.ofNullable(chemicalStack.getData(MekanismDataMapTypes.INSTANCE.heatedChemicalCoolant()))
-                            .map(coolant -> coolant.cool(chemicalStack.getAmount()))
+                            .map(coolant -> new ChemicalStack(coolant.otherVariant(), chemicalStack.amount()))
                             .orElse(ChemicalStack.EMPTY)
             )).build());
 
@@ -231,7 +233,7 @@ public class MekanismOperators {
             .output(ValueTypes.INTEGER).symbolOperator("burn_ticks").interactName("burnTicks")
             .function(MekanismOperatorBuilders.FUNCTION_CHEMICALSTACK_TO_INT.build(
                     chemicalStack -> Optional.ofNullable(chemicalStack.getData(MekanismDataMapTypes.INSTANCE.chemicalFuel()))
-                            .map(ChemicalFuel::burnTicks)
+                            .map(ChemicalFuel::maxBurnPerTick)
                             .orElse(0)
             )).build());
 
@@ -242,7 +244,7 @@ public class MekanismOperators {
             .output(ValueTypes.LONG).symbolOperator("energy_per_tick").interactName("energyPerTick")
             .function(MekanismOperatorBuilders.FUNCTION_CHEMICALSTACK_TO_LONG.build(
                     chemicalStack -> Optional.ofNullable(chemicalStack.getData(MekanismDataMapTypes.INSTANCE.chemicalFuel()))
-                            .map(ChemicalFuel::energyPerTick)
+                            .map(fuel -> (long) fuel.energyPerTick())
                             .orElse(0L)
             )).build());
 
@@ -280,7 +282,7 @@ public class MekanismOperators {
                 ValueObjectTypeChemicalStack.ValueChemicalStack valueChemicalStack = variables.getValue(0, MekanismValueTypes.OBJECT_CHEMICALSTACK);
                 ValueTypeLong.ValueLong valueLong = variables.getValue(1, ValueTypes.LONG);
                 ChemicalStack chemicalStack = valueChemicalStack.getRawValue().copy();
-                chemicalStack.setAmount(valueLong.getRawValue());
+                chemicalStack.setAmount(ChemicalHelpers.castAmount(valueLong.getRawValue()));
                 return ValueObjectTypeChemicalStack.ValueChemicalStack.of(chemicalStack);
             }).build());
 
@@ -295,7 +297,8 @@ public class MekanismOperators {
                 ImmutableList.Builder<ValueTypeString.ValueString> builder = ImmutableList.builder();
                 if(!a.getRawValue().isEmpty()) {
                     a.getRawValue()
-                            .getTags()
+                            .typeHolder()
+                            .tags()
                             .map(owningTag -> owningTag.location().toString())
                             .sorted()
                             .forEach((value) -> builder.add(ValueTypeString.ValueString.of(value)));
@@ -319,7 +322,7 @@ public class MekanismOperators {
                         ChemicalHelpers.getChemicalTagValues(a.getRawValue())
                                 .map(ValueObjectTypeChemicalStack.ValueChemicalStack::of)
                                 .forEach(builder::add);
-                    } catch (ResourceLocationException e) {
+                    } catch (IdentifierException e) {
                         throw new EvaluationException(Component.translatable(e.getMessage()));
                     }
                 }
@@ -334,7 +337,7 @@ public class MekanismOperators {
             .symbol("chemical_by_name").operatorName("chemicalbyname").interactName("chemicalByName")
             .function(OperatorBuilders.FUNCTION_STRING_TO_RESOURCE_LOCATION
                     .build(input -> {
-                        Optional<Holder.Reference<Chemical>> chemical = ChemicalHelpers.getStackRegistry().getHolder(input);
+                        Optional<Holder.Reference<Chemical>> chemical = ChemicalHelpers.getStackRegistry().get(input);
                         ChemicalStack chemicalStack = ChemicalStack.EMPTY;
                         if (chemical.isPresent()) {
                             chemicalStack = new ChemicalStack(chemical.get(), ChemicalHelpers.BUCKET_VOLUME);

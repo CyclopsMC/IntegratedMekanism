@@ -20,7 +20,7 @@ import org.cyclops.integrateddynamics.core.part.aspect.build.AspectBuilder;
 import org.cyclops.integrateddynamics.core.part.aspect.build.IAspectValuePropagator;
 import org.cyclops.integrateddynamics.part.aspect.read.AspectReadBuilders;
 import org.cyclops.integratedmekanism.Capabilities;
-import org.cyclops.integratedmekanism.IntegratedMekanism;
+import org.cyclops.integratedmekanism.Reference;
 import org.cyclops.integratedmekanism.modcompat.integratedtunnels.aspect.listproxy.ValueTypeListProxyPositionedChemicalNetwork;
 
 import java.util.Optional;
@@ -56,19 +56,19 @@ public class MekanismTunnelsAspectReadBuilders {
 
         public static final class Chemical {
             public static final AspectBuilder<ValueTypeList.ValueList, ValueTypeList, Pair<PartTarget, IAspectProperties>>
-                    BUILDER_LIST = AspectReadBuilders.BUILDER_LIST.byMod(IntegratedMekanism._instance)
+                    BUILDER_LIST = AspectReadBuilders.BUILDER_LIST.byMod(Reference.MOD_ID)
                     .withProperties(AspectReadBuilders.Network.PROPERTIES)
                     .appendKind("chemicalnetwork");
             public static final AspectBuilder<ValueTypeInteger.ValueInteger, ValueTypeInteger, Pair<PartTarget, IAspectProperties>>
-                    BUILDER_INTEGER = AspectReadBuilders.BUILDER_INTEGER.byMod(IntegratedMekanism._instance)
+                    BUILDER_INTEGER = AspectReadBuilders.BUILDER_INTEGER.byMod(Reference.MOD_ID)
                     .withProperties(AspectReadBuilders.Network.PROPERTIES)
                     .appendKind("chemicalnetwork");
             public static final AspectBuilder<ValueTypeLong.ValueLong, ValueTypeLong, Pair<PartTarget, IAspectProperties>>
-                    BUILDER_LONG = AspectReadBuilders.BUILDER_LONG.byMod(IntegratedMekanism._instance)
+                    BUILDER_LONG = AspectReadBuilders.BUILDER_LONG.byMod(Reference.MOD_ID)
                     .withProperties(AspectReadBuilders.Network.PROPERTIES)
                     .appendKind("chemicalnetwork");
             public static final AspectBuilder<ValueTypeOperator.ValueOperator, ValueTypeOperator, Pair<PartTarget, IAspectProperties>>
-                    BUILDER_OPERATOR = AspectReadBuilders.BUILDER_OPERATOR.byMod(IntegratedMekanism._instance)
+                    BUILDER_OPERATOR = AspectReadBuilders.BUILDER_OPERATOR.byMod(Reference.MOD_ID)
                     .withProperties(AspectReadBuilders.Network.PROPERTIES)
                     .appendKind("chemicalnetwork");
 

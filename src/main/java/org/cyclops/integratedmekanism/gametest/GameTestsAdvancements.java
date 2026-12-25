@@ -1,15 +1,16 @@
 package org.cyclops.integratedmekanism.gametest;
 
+import net.minecraft.network.chat.Component;
 import com.mojang.authlib.GameProfile;
 import mekanism.api.chemical.ChemicalStack;
 import net.minecraft.advancements.AdvancementHolder;
-import net.minecraft.advancements.CriteriaTriggers;
+import net.minecraft.advancements.triggers.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
+import org.cyclops.cyclopscore.gametest.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleContainer;
@@ -18,8 +19,6 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.EventHooks;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.cyclops.integrateddynamics.RegistryEntries;
 import org.cyclops.integrateddynamics.api.evaluate.EvaluationException;
 import org.cyclops.integrateddynamics.api.evaluate.expression.ILazyExpressionValueCache;
@@ -62,11 +61,9 @@ import static org.cyclops.integrateddynamics.gametest.GameTestHelpersIntegratedD
 /**
  * Game tests for all advancements in Integrated Mekanism.
  */
-@GameTestHolder(Reference.MOD_ID)
-@PrefixGameTestTemplate(false)
 public class GameTestsAdvancements {
 
-    public static final String TEMPLATE_EMPTY = "empty10";
+    public static final String TEMPLATE_EMPTY = Reference.MOD_ID + ":empty10";
     public static final int TIMEOUT = 200;
     public static final BlockPos POS = BlockPos.ZERO.offset(2, 0, 2);
 
@@ -173,11 +170,11 @@ public class GameTestsAdvancements {
             }
         }
         if (slot < 0) {
-            throw new GameTestAssertException("Aspect not found in part: " + aspect);
+            throw new GameTestAssertException(Component.literal("Aspect not found in part: " + aspect), 0);
         }
 
         partState.getInventory().setItem(slot, variable);
-        partType.updateActivation(PartTarget.fromCenter(partPos), partState, player);
+        partType.updateActivation(PartTarget.fromCenter(partPos), partState, player, false);
     }
 
     /**
@@ -185,7 +182,7 @@ public class GameTestsAdvancements {
      */
     private static void assertAdvancement(GameTestHelper helper, ServerPlayer player,
             String namespace, String path) {
-        ResourceLocation advancementId = ResourceLocation.fromNamespaceAndPath(namespace, path);
+        Identifier advancementId = Identifier.fromNamespaceAndPath(namespace, path);
         AdvancementHolder advancement = helper.getLevel().getServer().getAdvancements().get(advancementId);
         helper.assertTrue(advancement != null, "Advancement not found: " + advancementId);
         helper.assertTrue(
@@ -199,10 +196,10 @@ public class GameTestsAdvancements {
      */
     private static void assertAdvancementNotDone(GameTestHelper helper, ServerPlayer player,
             String namespace, String path) {
-        ResourceLocation advancementId = ResourceLocation.fromNamespaceAndPath(namespace, path);
+        Identifier advancementId = Identifier.fromNamespaceAndPath(namespace, path);
         AdvancementHolder advancement = helper.getLevel().getServer().getAdvancements().get(advancementId);
         if (advancement != null && player.getAdvancements().getOrStartProgress(advancement).isDone()) {
-            throw new GameTestAssertException("Advancement should NOT have been obtained: " + advancementId);
+            throw new GameTestAssertException(Component.literal("Advancement should NOT have been obtained: " + advancementId), (int) helper.getTick());
         }
     }
 

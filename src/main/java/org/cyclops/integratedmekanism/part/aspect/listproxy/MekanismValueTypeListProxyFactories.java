@@ -1,6 +1,6 @@
 package org.cyclops.integratedmekanism.part.aspect.listproxy;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.cyclops.integrateddynamics.core.evaluate.variable.ValueTypeListProxyFactories;
 import org.cyclops.integrateddynamics.core.evaluate.variable.ValueTypeListProxyNBTFactory;
 import org.cyclops.integrateddynamics.core.evaluate.variable.ValueTypeLong;
@@ -17,8 +17,8 @@ public class MekanismValueTypeListProxyFactories {
 
     public static void load() {
         if (POSITIONED_CHEMICAL_TANK_CAPACITIES == null) {
-            POSITIONED_CHEMICAL_TANK_CAPACITIES = ValueTypeListProxyFactories.REGISTRY.register(new ValueTypeListProxyNBTFactory<>(ResourceLocation.fromNamespaceAndPath(Reference.MOD_ID, "positioned_chemical_tank_capacities"), ValueTypeListProxyPositionedChemicalTankCapacities.class));
-            POSITIONED_CHEMICAL_TANK_CHEMICAL_STACKS = ValueTypeListProxyFactories.REGISTRY.register(new ValueTypeListProxyNBTFactory<>(ResourceLocation.fromNamespaceAndPath(Reference.MOD_ID, "positioned_chemical_tank_chemicalstacks"), ValueTypeListProxyPositionedChemicalTankChemicalStacks.class));
+            POSITIONED_CHEMICAL_TANK_CAPACITIES = ValueTypeListProxyFactories.REGISTRY.register(new ValueTypeListProxyNBTFactory<>(Identifier.fromNamespaceAndPath(Reference.MOD_ID, "positioned_chemical_tank_capacities"), ValueTypeListProxyPositionedChemicalTankCapacities.class));
+            POSITIONED_CHEMICAL_TANK_CHEMICAL_STACKS = ValueTypeListProxyFactories.REGISTRY.register(new ValueTypeListProxyNBTFactory<>(Identifier.fromNamespaceAndPath(Reference.MOD_ID, "positioned_chemical_tank_chemicalstacks"), ValueTypeListProxyPositionedChemicalTankChemicalStacks.class));
         }
     }
 

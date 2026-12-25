@@ -1,6 +1,6 @@
 package org.cyclops.integratedmekanism.logicprogrammer;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.cyclops.integrateddynamics.api.logicprogrammer.ILogicProgrammerElementType;
 import org.cyclops.integrateddynamics.api.logicprogrammer.IValueTypeLogicProgrammerElement;
 import org.cyclops.integratedmekanism.Reference;
@@ -14,18 +14,18 @@ import java.util.List;
 public class ValueTypeRecipeChemicalLPElementType implements ILogicProgrammerElementType<IValueTypeLogicProgrammerElement> {
 
     @Override
-    public IValueTypeLogicProgrammerElement getByName(ResourceLocation name) {
+    public IValueTypeLogicProgrammerElement getByName(Identifier name) {
         return new ValueTypeRecipeChemicalLPElement();
     }
 
     @Override
-    public ResourceLocation getName(IValueTypeLogicProgrammerElement element) {
+    public Identifier getName(IValueTypeLogicProgrammerElement element) {
         return getUniqueName();
     }
 
     @Override
-    public ResourceLocation getUniqueName() {
-        return ResourceLocation.fromNamespaceAndPath(Reference.MOD_ID, "valuetype_recipe_chemical");
+    public Identifier getUniqueName() {
+        return Identifier.fromNamespaceAndPath(Reference.MOD_ID, "valuetype_recipe_chemical");
     }
 
     @Override

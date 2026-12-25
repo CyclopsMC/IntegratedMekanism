@@ -39,10 +39,10 @@ public class SeparatingRecipeHandler extends MekanismRecipeHandler<ElectrolysisR
 
     @Override
     protected void recipeToOutputs(ElectrolysisRecipe recipe, Map<IngredientComponent<?, ?>, List<?>> outputs) {
-        ElectrolysisRecipe.ElectrolysisRecipeOutput output = recipe.getOutputDefinition().get(0);
+        ElectrolysisRecipe.ElectrolysisRecipeOutput output = recipe.getOutputDefinition(getContextMap()).get(0);
         outputs.put(MekanismIngredientComponents.INGREDIENT_CHEMICALSTACK, Lists.newArrayList(
-                output.left(),
-                output.right()
+                toStack(output.left()),
+                toStack(output.right())
         ));
     }
 
@@ -52,8 +52,8 @@ public class SeparatingRecipeHandler extends MekanismRecipeHandler<ElectrolysisR
                 input.getInstances(IngredientComponents.FLUIDSTACK).get(0)
         );
         outputs.put(IngredientComponents.ITEMSTACK, Lists.newArrayList(
-                output.left(),
-                output.right()
+                toStack(output.left()),
+                toStack(output.right())
         ));
     }
 

@@ -16,6 +16,6 @@ public class ChemicalStackQuantitySorter extends IngredientInstanceSorterAdapter
 
     @Override
     public int compare(ChemicalStack o1, ChemicalStack o2) {
-        return -Long.compare(o2.getAmount(), o1.getAmount());
+        return -Long.compare(o2.amount(), o1.amount());
     }
 }

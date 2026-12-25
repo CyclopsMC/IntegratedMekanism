@@ -1,7 +1,8 @@
 package org.cyclops.integratedmekanism.gametest.integration;
 
+import org.cyclops.integrateddynamics.gametest.integration.Asserts;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import org.cyclops.integrateddynamics.api.evaluate.EvaluationException;
@@ -44,7 +45,7 @@ public class TestEntityOperators {
     public void testEntityRadiation() throws EvaluationException {
         IValue res1 = MekanismOperators.OBJECT_ENTITY_RADIATION.evaluate(eZombie);
         Asserts.check(res1 instanceof ValueTypeDouble.ValueDouble, "result is a double");
-        org.apache.http.util.Asserts.check(Objects.equals(((ValueTypeDouble.ValueDouble) res1).getRawValue(), 0.0000001D), "radiation(zombie) = 1.0E-7");
+        Asserts.check(Objects.equals(((ValueTypeDouble.ValueDouble) res1).getRawValue(), 0.0000001D), "radiation(zombie) = 1.0E-7");
     }
 
     @IntegrationTest(expected = EvaluationException.class)

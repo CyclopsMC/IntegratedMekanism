@@ -1,6 +1,7 @@
 package org.cyclops.integratedmekanism.capability.recipehandler;
 
-import mekanism.api.chemical.IChemicalHandler;
+import mekanism.api.chemical.ChemicalResource;
+import net.neoforged.neoforge.transfer.ResourceHandler;
 import mekanism.common.content.blocktype.FactoryType;
 import mekanism.common.recipe.IMekanismRecipeTypeProvider;
 import mekanism.common.recipe.MekanismRecipeType;
@@ -12,6 +13,7 @@ import mekanism.generators.common.registries.GeneratorsTileEntityTypes;
 import mekanism.generators.common.tile.fission.TileEntityFissionReactorLogicAdapter;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.decoration.GlowItemFrame;
 import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -29,6 +31,7 @@ import org.cyclops.commoncapabilities.api.capability.work.IWorker;
 import org.cyclops.cyclopscore.modcompat.capabilities.CapabilityConstructorRegistry;
 import org.cyclops.cyclopscore.modcompat.capabilities.ICapabilityConstructor;
 import org.cyclops.integratedmekanism.IntegratedMekanism;
+import org.cyclops.integratedmekanism.core.CapabilityHelpers;
 import org.cyclops.integratedmekanism.capability.chemicalhandler.VanillaEntityItemChemicalHandler;
 import org.cyclops.integratedmekanism.capability.chemicalhandler.VanillaEntityItemFrameChemicalHandler;
 import org.cyclops.integratedmekanism.capability.temperature.FissionReactorTemperature;
@@ -106,51 +109,51 @@ public class MekanismCapabilityLoader {
         addRecipeHandler(registry, MekanismTileEntityTypes.PRECISION_SAWMILL, MekanismRecipeType.SAWING, FactoryType.SAWING, SawmillRecipeHandler::new);
 
         // Delegate chemical handlers from entity items to items
-        registry.registerEntity(() -> EntityType.ITEM,
-                new ICapabilityConstructor<ItemEntity, Direction, IChemicalHandler, EntityType<ItemEntity>>() {
+        registry.registerEntity(() -> EntityTypes.ITEM,
+                new ICapabilityConstructor<ItemEntity, Direction, ResourceHandler<ChemicalResource>, EntityType<ItemEntity>>() {
                     @Override
-                    public BaseCapability<IChemicalHandler, Direction> getCapability() {
-                        return (BaseCapability<IChemicalHandler, Direction>) mekanism.common.capabilities.Capabilities.CHEMICAL.entity();
+                    public BaseCapability<ResourceHandler<ChemicalResource>, Direction> getCapability() {
+                        return (BaseCapability<ResourceHandler<ChemicalResource>, Direction>) mekanism.common.capabilities.Capabilities.CHEMICAL.entity();
                     }
 
                     @Override
-                    public ICapabilityProvider<ItemEntity, Direction, IChemicalHandler> createProvider(EntityType<ItemEntity> capabilityKey) {
+                    public ICapabilityProvider<ItemEntity, Direction, ResourceHandler<ChemicalResource>> createProvider(EntityType<ItemEntity> capabilityKey) {
                         return (entity, context) -> {
-                            if (entity.getItem().getCapability(mekanism.common.capabilities.Capabilities.CHEMICAL.item()) != null) {
+                            if (CapabilityHelpers.getChemicalHandler(entity.getItem()).isPresent()) {
                                 return new VanillaEntityItemChemicalHandler(entity);
                             }
                             return null;
                         };
                     }
                 });
-        registry.registerEntity(() -> EntityType.ITEM_FRAME,
-                new ICapabilityConstructor<ItemFrame, Direction, IChemicalHandler, EntityType<ItemFrame>>() {
+        registry.registerEntity(() -> EntityTypes.ITEM_FRAME,
+                new ICapabilityConstructor<ItemFrame, Direction, ResourceHandler<ChemicalResource>, EntityType<ItemFrame>>() {
                     @Override
-                    public BaseCapability<IChemicalHandler, Direction> getCapability() {
-                        return (BaseCapability<IChemicalHandler, Direction>) mekanism.common.capabilities.Capabilities.CHEMICAL.entity();
+                    public BaseCapability<ResourceHandler<ChemicalResource>, Direction> getCapability() {
+                        return (BaseCapability<ResourceHandler<ChemicalResource>, Direction>) mekanism.common.capabilities.Capabilities.CHEMICAL.entity();
                     }
 
                     @Override
-                    public ICapabilityProvider<ItemFrame, Direction, IChemicalHandler> createProvider(EntityType<ItemFrame> capabilityKey) {
+                    public ICapabilityProvider<ItemFrame, Direction, ResourceHandler<ChemicalResource>> createProvider(EntityType<ItemFrame> capabilityKey) {
                         return (entity, context) -> {
-                            if (entity.getItem().getCapability(mekanism.common.capabilities.Capabilities.CHEMICAL.item()) != null) {
+                            if (CapabilityHelpers.getChemicalHandler(entity.getItem()).isPresent()) {
                                 return new VanillaEntityItemFrameChemicalHandler(entity);
                             }
                             return null;
                         };
                     }
                 });
-        registry.registerEntity(() -> EntityType.GLOW_ITEM_FRAME,
-                new ICapabilityConstructor<GlowItemFrame, Direction, IChemicalHandler, EntityType<GlowItemFrame>>() {
+        registry.registerEntity(() -> EntityTypes.GLOW_ITEM_FRAME,
+                new ICapabilityConstructor<GlowItemFrame, Direction, ResourceHandler<ChemicalResource>, EntityType<GlowItemFrame>>() {
                     @Override
-                    public BaseCapability<IChemicalHandler, Direction> getCapability() {
-                        return (BaseCapability<IChemicalHandler, Direction>) mekanism.common.capabilities.Capabilities.CHEMICAL.entity();
+                    public BaseCapability<ResourceHandler<ChemicalResource>, Direction> getCapability() {
+                        return (BaseCapability<ResourceHandler<ChemicalResource>, Direction>) mekanism.common.capabilities.Capabilities.CHEMICAL.entity();
                     }
 
                     @Override
-                    public ICapabilityProvider<GlowItemFrame, Direction, IChemicalHandler> createProvider(EntityType<GlowItemFrame> capabilityKey) {
+                    public ICapabilityProvider<GlowItemFrame, Direction, ResourceHandler<ChemicalResource>> createProvider(EntityType<GlowItemFrame> capabilityKey) {
                         return (entity, context) -> {
-                            if (entity.getItem().getCapability(mekanism.common.capabilities.Capabilities.CHEMICAL.item()) != null) {
+                            if (CapabilityHelpers.getChemicalHandler(entity.getItem()).isPresent()) {
                                 return new VanillaEntityItemFrameChemicalHandler(entity);
                             }
                             return null;
@@ -159,7 +162,7 @@ public class MekanismCapabilityLoader {
                 });
     }
 
-    protected static <T extends BlockEntity> void addRecipeHandler(CapabilityConstructorRegistry registry, Supplier<BlockEntityType<T>> blockEntityType, IMekanismRecipeTypeProvider<?, ?, ?> recipeType, @Nullable FactoryType factoryType, Function<Supplier<Level>, IRecipeHandler> recipeHandlerConstructor) {
+    protected static <T extends BlockEntity> void addRecipeHandler(CapabilityConstructorRegistry registry, Supplier<BlockEntityType<T>> blockEntityType, IMekanismRecipeTypeProvider<?, ?, ?, ?, ?> recipeType, @Nullable FactoryType factoryType, Function<Supplier<Level>, IRecipeHandler> recipeHandlerConstructor) {
         // Add handler for the normal block entity
         registry.registerBlockEntity(blockEntityType, new ICapabilityConstructor<T, Direction, IRecipeHandler, BlockEntityType<T>>() {
             @Override

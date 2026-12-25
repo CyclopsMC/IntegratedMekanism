@@ -1,13 +1,13 @@
 package org.cyclops.integratedmekanism.gametest;
 
+import mekanism.api.chemical.ChemicalIds;
+import org.cyclops.integratedmekanism.core.ChemicalHelpers;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
-import mekanism.api.Action;
 import mekanism.api.RelativeSide;
 import mekanism.api.chemical.ChemicalStack;
 import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.registries.MekanismBlocks;
-import mekanism.common.registries.MekanismChemicals;
 import mekanism.common.registries.MekanismItems;
 import mekanism.common.tile.TileEntityChemicalTank;
 import mekanism.common.tile.TileEntityFluidTank;
@@ -16,13 +16,12 @@ import mekanism.common.tile.machine.TileEntityRotaryCondensentrator;
 import mekanism.common.tile.prefab.TileEntityConfigurableMachine;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
+import org.cyclops.cyclopscore.gametest.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.cyclops.commoncapabilities.IngredientComponents;
 import org.cyclops.commoncapabilities.api.capability.recipehandler.IPrototypedIngredientAlternatives;
 import org.cyclops.commoncapabilities.api.capability.recipehandler.IRecipeDefinition;
@@ -57,23 +56,22 @@ import static org.cyclops.integrateddynamics.gametest.GameTestHelpersIntegratedD
 import static org.cyclops.integrateddynamics.gametest.GameTestHelpersIntegratedDynamics.placeVariableInWriter;
 
 // Not a @GameTestHolder, as those are always loaded, which crashes without Integrated Crafting or Integrated Tunnels. Registered by ModCompatInitializerIntegratedTunnels.
-@PrefixGameTestTemplate(false)
 public class GameTestsCrafting {
 
-    public static final String TEMPLATE_EMPTY = "empty10";
+    public static final String TEMPLATE_EMPTY = Reference.MOD_ID + ":empty10";
     public static final int TIMEOUT = 2000;
     public static final BlockPos POS = BlockPos.ZERO.offset(2, 0, 2);
 
     public static TileEntityChemicalTank setChemicalTank(GameTestHelper helper, BlockPos pos) {
         helper.setBlock(pos, MekanismBlocks.BASIC_CHEMICAL_TANK.get());
-        TileEntityChemicalTank chemicalTank = helper.getBlockEntity(pos);
+        TileEntityChemicalTank chemicalTank = helper.getBlockEntity(pos, TileEntityChemicalTank.class);
         enableIo(chemicalTank);
         return chemicalTank;
     }
 
     public static TileEntityFluidTank setFluidTank(GameTestHelper helper, BlockPos pos) {
         helper.setBlock(pos, MekanismBlocks.BASIC_FLUID_TANK.get());
-        TileEntityFluidTank fluidTank = helper.getBlockEntity(pos);
+        TileEntityFluidTank fluidTank = helper.getBlockEntity(pos, TileEntityFluidTank.class);
         return fluidTank;
     }
 
@@ -91,37 +89,37 @@ public class GameTestsCrafting {
     }
 
     public static void enableChemicalRecipeInWriter(GameTestHelper helper, PartPos writerPos, IRecipeDefinition recipe) {
-        placeVariableInWriter(helper, writerPos, CraftingAspects.Write.RECIPE_CRAFT, createVariableForValue(helper.getLevel(), ValueTypes.OBJECT_RECIPE, ValueObjectTypeRecipe.ValueRecipe.of(recipe)));
+        placeVariableInWriter(helper, helper.getLevel(), writerPos, CraftingAspects.Write.RECIPE_CRAFT, createVariableForValue(helper.getLevel(), ValueTypes.OBJECT_RECIPE, ValueObjectTypeRecipe.ValueRecipe.of(recipe)));
     }
 
     // Identical to GameTestHelpersIntegratedCrafting#enableRecipeInWriter,
     // but passing a player so that the aspect is actually activated.
     public static void enableItemRecipeInWriter(GameTestHelper helper, PartPos writerPos, ItemStack itemStack) {
-        placeVariableInWriter(helper, writerPos, CraftingAspects.Write.ITEMSTACK_CRAFT, createVariableForValue(helper.getLevel(), ValueTypes.OBJECT_ITEMSTACK, ValueObjectTypeItemStack.ValueItemStack.of(itemStack)));
+        placeVariableInWriter(helper, helper.getLevel(), writerPos, CraftingAspects.Write.ITEMSTACK_CRAFT, createVariableForValue(helper.getLevel(), ValueTypes.OBJECT_ITEMSTACK, ValueObjectTypeItemStack.ValueItemStack.of(itemStack)));
     }
 
-    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
     public void testCraftingCrystalizeBrineToSalt(GameTestHelper helper) {
         INetworkPositions<PartTypeInterfaceCrafting.State> positions = createBasicNetwork(helper, POS, MekanismBlocks.CHEMICAL_CRYSTALLIZER.get());
         TileEntityConfigurableMachine machine = getMachine(helper, positions);
-        machine.insertEnergy(100_000, Action.EXECUTE);
+        GameTestHelpersMekanism.insertEnergy(machine, 100_000);
         machine.getConfig().getConfig(TransmissionType.CHEMICAL).setDataType(DataType.INPUT, RelativeSide.TOP);
         machine.getConfig().getConfig(TransmissionType.ITEM).setDataType(DataType.OUTPUT, RelativeSide.TOP);
         machine.getConfig().getConfig(TransmissionType.ITEM).setEjecting(true);
 
         // Get interface chest
-        ChestBlockEntity chestIn = helper.getBlockEntity(POS.east());
+        ChestBlockEntity chestIn = helper.getBlockEntity(POS.east(), ChestBlockEntity.class);
 
         // Add chemical tank and interface
         PartHelpers.addPart(helper.getLevel(), helper.absolutePos(POS), Direction.SOUTH, PartTypesMekanismTunnels.INTERFACE_CHEMICAL, new ItemStack(PartTypesMekanismTunnels.INTERFACE_CHEMICAL.getItem()));
         TileEntityChemicalTank tank = setChemicalTank(helper, POS.south());
-        tank.getChemicalTank().setStack(new ChemicalStack(MekanismChemicals.BRINE, 15));
+        GameTestHelpersMekanism.setStack(tank.getChemicalTank(), new ChemicalStack(ChemicalHelpers.getChemical(ChemicalIds.BRINE), 15));
 
         // Add recipe to crafting interface
         // mekanism:crystallizing/salt
         Map<IngredientComponent<?, ?>, List<IPrototypedIngredientAlternatives<?, ?>>> inputs = Maps.newIdentityHashMap();
         inputs.put(MekanismIngredientComponents.INGREDIENT_CHEMICALSTACK, List.of(new PrototypedIngredientAlternativesList<>(Lists.newArrayList(
-                new PrototypedIngredient<>(MekanismIngredientComponents.INGREDIENT_CHEMICALSTACK, new ChemicalStack(MekanismChemicals.BRINE, 15L), ChemicalMatch.EXACT)
+                new PrototypedIngredient<>(MekanismIngredientComponents.INGREDIENT_CHEMICALSTACK, new ChemicalStack(ChemicalHelpers.getChemical(ChemicalIds.BRINE), 15), ChemicalMatch.EXACT)
         ))));
         IMixedIngredients output = MixedIngredients.ofInstance(IngredientComponent.ITEMSTACK, new ItemStack(MekanismItems.SALT.asItem()));
         ItemStack variableRecipe = createVariableForValue(helper.getLevel(), ValueTypes.OBJECT_RECIPE, ValueObjectTypeRecipe.ValueRecipe.of(new RecipeDefinition(inputs, output)));
@@ -140,21 +138,23 @@ public class GameTestsCrafting {
         });
     }
 
-    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
     public void testCraftingRotaryWaterVapor(GameTestHelper helper) {
         INetworkPositions<PartTypeInterfaceCrafting.State> positions = createBasicNetwork(helper, POS, MekanismBlocks.ROTARY_CONDENSENTRATOR.get());
         TileEntityConfigurableMachine machine = getMachine(helper, positions);
-        machine.insertEnergy(100_000, Action.EXECUTE);
+        GameTestHelpersMekanism.insertEnergy(machine, 100_000);
         machine.getConfig().getConfig(TransmissionType.FLUID).setDataType(DataType.INPUT, RelativeSide.TOP);
         machine.getConfig().getConfig(TransmissionType.CHEMICAL).setDataType(DataType.OUTPUT, RelativeSide.TOP);
         machine.getConfig().getConfig(TransmissionType.CHEMICAL).setEjecting(true);
         ((TileEntityRotaryCondensentrator) machine).nextMode();
+        // The energy buffer only lasts a few operations
+        helper.onEachTick(() -> GameTestHelpersMekanism.insertEnergy(machine, 100_000));
 
         // Place fluid tank and interface
         PartHelpers.removePart(helper.getLevel(), helper.absolutePos(POS), Direction.EAST, null, true, false, false);
         PartHelpers.addPart(helper.getLevel(), helper.absolutePos(POS), Direction.EAST, PartTypes.INTERFACE_FLUID, new ItemStack(PartTypes.INTERFACE_FLUID.getItem()));
         TileEntityFluidTank fluidTank = setFluidTank(helper, POS.east());
-        fluidTank.setFluidInTank(0, new FluidStack(Fluids.WATER, 10));
+        GameTestHelpersMekanism.setFluid(fluidTank.fluidTank, new FluidStack(Fluids.WATER, 10));
 
         // Add chemical tank and interface
         PartHelpers.addPart(helper.getLevel(), helper.absolutePos(POS), Direction.SOUTH, PartTypesMekanismTunnels.INTERFACE_CHEMICAL, new ItemStack(PartTypesMekanismTunnels.INTERFACE_CHEMICAL.getItem()));
@@ -166,7 +166,7 @@ public class GameTestsCrafting {
         inputs.put(IngredientComponents.FLUIDSTACK, List.of(new PrototypedIngredientAlternativesList<>(Lists.newArrayList(
                 new PrototypedIngredient<>(IngredientComponents.FLUIDSTACK, new FluidStack(Fluids.WATER, 1), ChemicalMatch.EXACT)
         ))));
-        IMixedIngredients output = MixedIngredients.ofInstance(MekanismIngredientComponents.INGREDIENT_CHEMICALSTACK, new ChemicalStack(MekanismChemicals.WATER_VAPOR, 1L));
+        IMixedIngredients output = MixedIngredients.ofInstance(MekanismIngredientComponents.INGREDIENT_CHEMICALSTACK, new ChemicalStack(ChemicalHelpers.getChemical(ChemicalIds.WATER_VAPOR), 1));
         RecipeDefinition recipe = new RecipeDefinition(inputs, output);
         ItemStack variableRecipe = createVariableForValue(helper.getLevel(), ValueTypes.OBJECT_RECIPE, ValueObjectTypeRecipe.ValueRecipe.of(recipe));
         positions.interfaceStates().get(0).getInventoryVariables().setItem(0, variableRecipe);
@@ -186,9 +186,9 @@ public class GameTestsCrafting {
             helper.assertTrue(positions.interfaceStates().get(0).isRecipeSlotValid(0), "Recipe in crafting interface is not valid");
 
             // Check if chemical has been crafted
-            ChemicalStack stack = tank.getChemicalTank().getStack();
-            helper.assertValueEqual(stack.getChemical(), MekanismChemicals.WATER_VAPOR.get(), "Slot 0 item is incorrect");
-            helper.assertValueEqual(stack.getAmount(), 10L, "Slot 0 amount is incorrect");
+            ChemicalStack stack = GameTestHelpersMekanism.getStack(tank.getChemicalTank());
+            helper.assertValueEqual(stack.getChemical(), ChemicalHelpers.getChemical(ChemicalIds.WATER_VAPOR).value(), "Slot 0 item is incorrect");
+            helper.assertValueEqual(stack.amount(), 10, "Slot 0 amount is incorrect");
         });
     }
 

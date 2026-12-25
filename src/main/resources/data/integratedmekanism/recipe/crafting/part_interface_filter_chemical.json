@@ -1,15 +1,9 @@
 {
   "type": "minecraft:crafting_shapeless",
   "ingredients": [
-    {
-      "item": "integratedmekanism:part_interface_chemical"
-    },
-    {
-      "item": "integratedmekanism:part_interface_chemical"
-    },
-    {
-      "item": "minecraft:hopper"
-    }
+    "integratedmekanism:part_interface_chemical",
+    "integratedmekanism:part_interface_chemical",
+    "minecraft:hopper"
   ],
   "result": {
     "id": "integratedmekanism:part_interface_filter_chemical"

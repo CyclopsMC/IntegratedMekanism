@@ -22,7 +22,7 @@ public class RegistryChemicalRequestHandler extends RegistryNamespacedRequestHan
     protected void handleElement(Chemical element, JsonObject jsonObject) {
         jsonObject.addProperty("@id", JsonUtil.absolutizePath("registry/chemical/" + JsonUtil.resourceLocationToPath(getRegistry().getKey(element))));
         jsonObject.addProperty("mod", JsonUtil.absolutizePath("registry/mod/" + getRegistry().getKey(element).getNamespace()));
-        jsonObject.addProperty("unlocalizedName", element.getTranslationKey());
+        jsonObject.addProperty("unlocalizedName", Chemical.getTranslationKey(getRegistry().getResourceKey(element).orElse(null)));
         jsonObject.addProperty("resourceLocation", getRegistry().getKey(element).toString());
     }
 

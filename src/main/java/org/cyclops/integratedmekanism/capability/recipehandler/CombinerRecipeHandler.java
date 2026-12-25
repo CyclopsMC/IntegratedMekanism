@@ -39,15 +39,15 @@ public class CombinerRecipeHandler extends MekanismRecipeHandler<CombinerRecipe>
 
     @Override
     protected void recipeToOutputs(CombinerRecipe recipe, Map<IngredientComponent<?, ?>, List<?>> outputs) {
-        outputs.put(IngredientComponents.ITEMSTACK, Lists.newArrayList(recipe.getOutputDefinition().get(0)));
+        outputs.put(IngredientComponents.ITEMSTACK, Lists.newArrayList(toStack(recipe.getOutputDefinition(getContextMap()).get(0))));
     }
 
     @Override
     protected void recipeToOutputsSimulated(CombinerRecipe recipe, IMixedIngredients input, Map<IngredientComponent<?, ?>, List<?>> outputs) {
-        outputs.put(IngredientComponents.ITEMSTACK, Lists.newArrayList(recipe.getOutput(
+        outputs.put(IngredientComponents.ITEMSTACK, Lists.newArrayList(toStack(recipe.getOutput(
                 input.getInstances(IngredientComponents.ITEMSTACK).get(0),
                 input.getInstances(IngredientComponents.ITEMSTACK).get(1)
-        )));
+        ))));
     }
 
     @Override

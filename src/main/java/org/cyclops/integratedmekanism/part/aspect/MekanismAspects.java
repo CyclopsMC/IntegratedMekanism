@@ -1,7 +1,7 @@
 package org.cyclops.integratedmekanism.part.aspect;
 
-import mekanism.api.chemical.ChemicalStack;
-import mekanism.api.chemical.IChemicalHandler;
+import mekanism.api.chemical.ChemicalResource;
+import net.neoforged.neoforge.transfer.ResourceHandler;
 import mekanism.api.radiation.IRadiationManager;
 import org.cyclops.integrateddynamics.api.part.aspect.IAspectRead;
 import org.cyclops.integrateddynamics.core.evaluate.variable.*;
@@ -21,9 +21,9 @@ public class MekanismAspects {
             public static final IAspectRead<ValueTypeBoolean.ValueBoolean, ValueTypeBoolean> BOOLEAN_FULL =
                     MekanismAspectReadBuilders.Chemical.BUILDER_BOOLEAN.handle(tankInfo -> {
                         boolean allFull = true;
-                        for (int i = 0; i < tankInfo.getChemicalTanks(); i++) {
-                            if (tankInfo.getChemicalInTank(i).isEmpty() && tankInfo.getChemicalTankCapacity(i) > 0
-                                    || (!tankInfo.getChemicalInTank(i).isEmpty() && tankInfo.getChemicalInTank(i).getAmount() < tankInfo.getChemicalTankCapacity(i))) {
+                        for (int i = 0; i < tankInfo.size(); i++) {
+                            if (tankInfo.getResource(i).isEmpty() && tankInfo.getCapacityAsLong(i, ChemicalResource.EMPTY) > 0
+                                    || (!tankInfo.getResource(i).isEmpty() && tankInfo.getAmountAsLong(i) < tankInfo.getCapacityAsLong(i, ChemicalResource.EMPTY))) {
                                 allFull = false;
                             }
                         }
@@ -31,9 +31,9 @@ public class MekanismAspects {
                     }).handle(AspectReadBuilders.PROP_GET_BOOLEAN, "full").buildRead();
             public static final IAspectRead<ValueTypeBoolean.ValueBoolean, ValueTypeBoolean> BOOLEAN_EMPTY =
                     MekanismAspectReadBuilders.Chemical.BUILDER_BOOLEAN.handle(tankInfo -> {
-                        for (int i = 0; i < tankInfo.getChemicalTanks(); i++) {
-                            if (!tankInfo.getChemicalInTank(i).isEmpty() && tankInfo.getChemicalTankCapacity(i) > 0
-                                    || (!tankInfo.getChemicalInTank(i).isEmpty() && tankInfo.getChemicalInTank(i).getAmount() < tankInfo.getChemicalTankCapacity(i))) {
+                        for (int i = 0; i < tankInfo.size(); i++) {
+                            if (!tankInfo.getResource(i).isEmpty() && tankInfo.getCapacityAsLong(i, ChemicalResource.EMPTY) > 0
+                                    || (!tankInfo.getResource(i).isEmpty() && tankInfo.getAmountAsLong(i) < tankInfo.getCapacityAsLong(i, ChemicalResource.EMPTY))) {
                                 return false;
                             }
                         }
@@ -42,8 +42,8 @@ public class MekanismAspects {
             public static final IAspectRead<ValueTypeBoolean.ValueBoolean, ValueTypeBoolean> BOOLEAN_NONEMPTY =
                     MekanismAspectReadBuilders.Chemical.BUILDER_BOOLEAN.handle(tankInfo -> {
                         boolean hasChemical = false;
-                        for (int i = 0; i < tankInfo.getChemicalTanks(); i++) {
-                            if (!tankInfo.getChemicalInTank(i).isEmpty() && tankInfo.getChemicalInTank(i).getAmount() > 0) {
+                        for (int i = 0; i < tankInfo.size(); i++) {
+                            if (!tankInfo.getResource(i).isEmpty() && tankInfo.getAmountAsLong(i) > 0) {
                                 hasChemical = true;
                             }
                         }
@@ -51,19 +51,19 @@ public class MekanismAspects {
                     }).handle(AspectReadBuilders.PROP_GET_BOOLEAN, "nonempty").buildRead();
             public static final IAspectRead<ValueTypeBoolean.ValueBoolean, ValueTypeBoolean> BOOLEAN_APPLICABLE =
                     MekanismAspectReadBuilders.Chemical.BUILDER_BOOLEAN.handle(
-                            tankInfo -> tankInfo.getChemicalTanks() > 0
+                            tankInfo -> tankInfo.size() > 0
                     ).handle(AspectReadBuilders.PROP_GET_BOOLEAN, "applicable").buildRead();
 
             public static final IAspectRead<ValueTypeLong.ValueLong, ValueTypeLong> LONG_AMOUNT =
                     MekanismAspectReadBuilders.Chemical.BUILDER_LONG_ACTIVATABLE.handle(MekanismAspectReadBuilders.Chemical.PROP_GET_CHEMICALSTACK).handle(
-                            ChemicalStack::getAmount
+                            chemicalStack -> (long) chemicalStack.amount()
                     ).handle(AspectReadBuilders.PROP_GET_LONG, "amount").buildRead();
             public static final IAspectRead<ValueTypeLong.ValueLong, ValueTypeLong> LONG_AMOUNTTOTAL =
                     MekanismAspectReadBuilders.Chemical.BUILDER_LONG.handle(tankInfo -> {
                         long amount = 0;
-                        for (int i = 0; i < tankInfo.getChemicalTanks(); i++) {
+                        for (int i = 0; i < tankInfo.size(); i++) {
                             try {
-                                amount = Math.addExact(amount, tankInfo.getChemicalInTank(i).getAmount());
+                                amount = Math.addExact(amount, tankInfo.getAmountAsLong(i));
                             } catch (ArithmeticException e) {
                                 amount = Long.MAX_VALUE;
                             }
@@ -75,14 +75,14 @@ public class MekanismAspects {
                     }).handle(AspectReadBuilders.PROP_GET_LONG, "totalamount").buildRead();
             public static final IAspectRead<ValueTypeLong.ValueLong, ValueTypeLong> LONG_CAPACITY =
                     MekanismAspectReadBuilders.Chemical.BUILDER_LONG_ACTIVATABLE.handle(
-                            tankInfo -> tankInfo != null ? tankInfo.getLeft().getChemicalTankCapacity(tankInfo.getRight()) : 0
+                            tankInfo -> tankInfo != null ? tankInfo.getLeft().getCapacityAsLong(tankInfo.getRight(), ChemicalResource.EMPTY) : 0
                     ).handle(AspectReadBuilders.PROP_GET_LONG, "capacity").buildRead();
             public static final IAspectRead<ValueTypeLong.ValueLong, ValueTypeLong> LONG_CAPACITYTOTAL =
                     MekanismAspectReadBuilders.Chemical.BUILDER_LONG.handle(tankInfo -> {
                         long capacity = 0;
-                        for (int i = 0; i < tankInfo.getChemicalTanks(); i++) {
+                        for (int i = 0; i < tankInfo.size(); i++) {
                             try {
-                                capacity = Math.addExact(capacity, tankInfo.getChemicalTankCapacity(i));
+                                capacity = Math.addExact(capacity, tankInfo.getCapacityAsLong(i, ChemicalResource.EMPTY));
                             } catch (ArithmeticException e) {
                                 capacity = Long.MAX_VALUE;
                             }
@@ -94,7 +94,7 @@ public class MekanismAspects {
                     }).handle(AspectReadBuilders.PROP_GET_LONG, "totalcapacity").buildRead();
             public static final IAspectRead<ValueTypeInteger.ValueInteger, ValueTypeInteger> INTEGER_TANKS =
                     MekanismAspectReadBuilders.Chemical.BUILDER_INTEGER.handle(
-                            IChemicalHandler::getChemicalTanks
+                            ResourceHandler::size
                     ).handle(AspectReadBuilders.PROP_GET_INTEGER, "tanks").buildRead();
 
             public static final IAspectRead<ValueTypeDouble.ValueDouble, ValueTypeDouble> DOUBLE_FILLRATIO =
@@ -102,8 +102,8 @@ public class MekanismAspects {
                         if(tankInfo == null) {
                             return 0D;
                         }
-                        double amount = tankInfo.getLeft().getChemicalInTank(tankInfo.getRight()).getAmount();
-                        return amount / (double) tankInfo.getLeft().getChemicalTankCapacity(tankInfo.getRight());
+                        double amount = tankInfo.getLeft().getAmountAsLong(tankInfo.getRight());
+                        return amount / (double) tankInfo.getLeft().getCapacityAsLong(tankInfo.getRight(), ChemicalResource.EMPTY);
                     }).handle(AspectReadBuilders.PROP_GET_DOUBLE, "fillratio").buildRead();
 
             public static final IAspectRead<ValueTypeList.ValueList, ValueTypeList> LIST_TANKCHEMICALS =
@@ -144,7 +144,7 @@ public class MekanismAspects {
                     ).handle(AspectReadBuilders.PROP_GET_DOUBLE, "burnratelimit").buildRead();
             public static final IAspectRead<ValueTypeLong.ValueLong, ValueTypeLong> LONG_FISSIONREACTOR_HEATERATE =
                     MekanismAspectReadBuilders.Machine.BUILDER_FISSIONREACTOR_LONG.handle(reactor -> reactor
-                            .map(r -> r.lastBoilRate)
+                            .map(r -> (long) r.lastBoilRate)
                             .orElse(0L)
                     ).handle(AspectReadBuilders.PROP_GET_LONG, "heatingrate").buildRead();
             public static final IAspectRead<ValueTypeDouble.ValueDouble, ValueTypeDouble> DOUBLE_FISSIONREACTOR_ENVIRONMENTLOSS =

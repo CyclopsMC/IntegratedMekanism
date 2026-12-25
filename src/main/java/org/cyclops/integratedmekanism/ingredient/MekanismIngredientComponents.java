@@ -3,7 +3,7 @@ package org.cyclops.integratedmekanism.ingredient;
 import com.google.common.collect.Lists;
 import mekanism.api.chemical.Chemical;
 import mekanism.api.chemical.ChemicalStack;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.cyclops.commoncapabilities.api.ingredient.IngredientComponent;
 import org.cyclops.commoncapabilities.api.ingredient.IngredientComponentCategoryType;
 
@@ -17,10 +17,10 @@ public class MekanismIngredientComponents {
             new IngredientMatcherChemicalStack(),
             new IngredientSerializerChemicalStack(),
             Lists.newArrayList(
-                    new IngredientComponentCategoryType<>(ResourceLocation.tryParse("mekanism:chemicalstack/chemical"),
+                    new IngredientComponentCategoryType<>(Identifier.tryParse("mekanism:chemicalstack/chemical"),
                             Chemical.class, true, ChemicalStack::getChemical, ChemicalMatch.TYPE, false),
-                    new IngredientComponentCategoryType<>(ResourceLocation.tryParse("mekanism:chemicalstack/amount"),
-                            Long.class, false, ChemicalStack::getAmount, ChemicalMatch.AMOUNT, true)
+                    new IngredientComponentCategoryType<>(Identifier.tryParse("mekanism:chemicalstack/amount"),
+                            Long.class, false, stack -> (long) stack.amount(), ChemicalMatch.AMOUNT, true)
             )
     ).setTranslationKey("recipecomponent.mekanism.chemicalstack");
 

@@ -1,9 +1,8 @@
 package org.cyclops.integratedmekanism.gametest.integration;
 
+import mekanism.api.chemical.ChemicalIds;
 import mekanism.api.chemical.ChemicalStack;
 import mekanism.api.text.EnumColor;
-import mekanism.common.registries.MekanismChemicals;
-import mekanism.common.resource.PrimaryResource;
 import org.cyclops.integrateddynamics.api.evaluate.EvaluationException;
 import org.cyclops.integrateddynamics.api.evaluate.variable.IValue;
 import org.cyclops.integrateddynamics.api.evaluate.variable.IValueTypeListProxy;
@@ -38,15 +37,15 @@ public class TestChemicalStackOperators {
 
     @IntegrationBefore
     public void before() {
-        eHydrogen = new DummyVariableChemicalStack(ValueObjectTypeChemicalStack.ValueChemicalStack.of(new ChemicalStack(MekanismChemicals.HYDROGEN, 1000)));
-        eHydrogen100 = new DummyVariableChemicalStack(ValueObjectTypeChemicalStack.ValueChemicalStack.of(new ChemicalStack(MekanismChemicals.HYDROGEN, 100)));
-        eSteam = new DummyVariableChemicalStack(ValueObjectTypeChemicalStack.ValueChemicalStack.of(new ChemicalStack(MekanismChemicals.STEAM, 1000)));
-        eGold = new DummyVariableChemicalStack(ValueObjectTypeChemicalStack.ValueChemicalStack.of(new ChemicalStack(MekanismChemicals.GOLD, 1000)));
-        ePlutonium = new DummyVariableChemicalStack(ValueObjectTypeChemicalStack.ValueChemicalStack.of(new ChemicalStack(MekanismChemicals.PLUTONIUM, 1000)));
-        eSodium = new DummyVariableChemicalStack(ValueObjectTypeChemicalStack.ValueChemicalStack.of(new ChemicalStack(MekanismChemicals.SODIUM, 1000)));
-        eSodiumSuperheated = new DummyVariableChemicalStack(ValueObjectTypeChemicalStack.ValueChemicalStack.of(new ChemicalStack(MekanismChemicals.SUPERHEATED_SODIUM, 1000)));
-        eRed = new DummyVariableChemicalStack(ValueObjectTypeChemicalStack.ValueChemicalStack.of(new ChemicalStack(MekanismChemicals.PIGMENT_COLOR_LOOKUP.get(EnumColor.RED), 1000)));
-        eIron = new DummyVariableChemicalStack(ValueObjectTypeChemicalStack.ValueChemicalStack.of(new ChemicalStack(MekanismChemicals.PROCESSED_RESOURCES.get(PrimaryResource.IRON).getCleanSlurry(), 1000)));
+        eHydrogen = new DummyVariableChemicalStack(ValueObjectTypeChemicalStack.ValueChemicalStack.of(new ChemicalStack(ChemicalHelpers.getChemical(ChemicalIds.HYDROGEN), 1000)));
+        eHydrogen100 = new DummyVariableChemicalStack(ValueObjectTypeChemicalStack.ValueChemicalStack.of(new ChemicalStack(ChemicalHelpers.getChemical(ChemicalIds.HYDROGEN), 100)));
+        eSteam = new DummyVariableChemicalStack(ValueObjectTypeChemicalStack.ValueChemicalStack.of(new ChemicalStack(ChemicalHelpers.getChemical(ChemicalIds.STEAM), 1000)));
+        eGold = new DummyVariableChemicalStack(ValueObjectTypeChemicalStack.ValueChemicalStack.of(new ChemicalStack(ChemicalHelpers.getChemical(ChemicalIds.GOLD), 1000)));
+        ePlutonium = new DummyVariableChemicalStack(ValueObjectTypeChemicalStack.ValueChemicalStack.of(new ChemicalStack(ChemicalHelpers.getChemical(ChemicalIds.PLUTONIUM), 1000)));
+        eSodium = new DummyVariableChemicalStack(ValueObjectTypeChemicalStack.ValueChemicalStack.of(new ChemicalStack(ChemicalHelpers.getChemical(ChemicalIds.SODIUM), 1000)));
+        eSodiumSuperheated = new DummyVariableChemicalStack(ValueObjectTypeChemicalStack.ValueChemicalStack.of(new ChemicalStack(ChemicalHelpers.getChemical(ChemicalIds.SUPERHEATED_SODIUM), 1000)));
+        eRed = new DummyVariableChemicalStack(ValueObjectTypeChemicalStack.ValueChemicalStack.of(new ChemicalStack(ChemicalHelpers.getChemical(ChemicalIds.SIMPLE_PIGMENTS.pick(EnumColor.RED)), 1000)));
+        eIron = new DummyVariableChemicalStack(ValueObjectTypeChemicalStack.ValueChemicalStack.of(new ChemicalStack(ChemicalHelpers.getChemical(ChemicalIds.IRON_SLURRY.clean()), 1000)));
         l100 = new DummyVariable<>(ValueTypes.LONG, ValueTypeLong.ValueLong.of(100));
         sWaterVapor = new DummyVariable<>(ValueTypes.STRING, ValueTypeString.ValueString.of("mekanism:water_vapor"));
     }
@@ -59,10 +58,10 @@ public class TestChemicalStackOperators {
     public void testAmount() throws EvaluationException {
         IValue res1 = MekanismOperators.OBJECT_CHEMICALSTACK_AMOUNT.evaluate(eHydrogen);
         Asserts.check(res1 instanceof ValueTypeLong.ValueLong, "result is a long");
-        TestHelpers.assertEqual(((ValueTypeLong.ValueLong) res1).getRawValue(), ChemicalHelpers.BUCKET_VOLUME, "amount(hydrogen:1000) = 1000");
+        TestHelpers.assertEqual(((ValueTypeLong.ValueLong) res1).getRawValue(), (long) ChemicalHelpers.BUCKET_VOLUME, "amount(hydrogen:1000) = 1000");
 
         IValue res2 = MekanismOperators.OBJECT_CHEMICALSTACK_AMOUNT.evaluate(eGold);
-        TestHelpers.assertEqual(((ValueTypeLong.ValueLong) res2).getRawValue(), ChemicalHelpers.BUCKET_VOLUME, "amount(gold:1000) = 1000");
+        TestHelpers.assertEqual(((ValueTypeLong.ValueLong) res2).getRawValue(), (long) ChemicalHelpers.BUCKET_VOLUME, "amount(gold:1000) = 1000");
 
         IValue res3 = MekanismOperators.OBJECT_CHEMICALSTACK_AMOUNT.evaluate(eHydrogen100);
         TestHelpers.assertEqual(((ValueTypeLong.ValueLong) res3).getRawValue(), 100L, "amount(hydrogen:100) = 100");
@@ -91,7 +90,7 @@ public class TestChemicalStackOperators {
     public void testTint() throws EvaluationException {
         IValue res1 = MekanismOperators.OBJECT_CHEMICALSTACK_TINT.evaluate(eHydrogen);
         Asserts.check(res1 instanceof ValueTypeInteger.ValueInteger, "result is an integer");
-        TestHelpers.assertEqual(((ValueTypeInteger.ValueInteger) res1).getRawValue(), -1, "tint(hydrogen) = -1");
+        TestHelpers.assertEqual(((ValueTypeInteger.ValueInteger) res1).getRawValue(), 0xFFFFFF, "tint(hydrogen) = 0xFFFFFF");
 
         IValue res2 = MekanismOperators.OBJECT_CHEMICALSTACK_TINT.evaluate(eGold);
         TestHelpers.assertEqual(((ValueTypeInteger.ValueInteger) res2).getRawValue(), 15912295, "tint(gold) = 15912295");
@@ -330,7 +329,7 @@ public class TestChemicalStackOperators {
         TestHelpers.assertEqual(((ValueObjectTypeChemicalStack.ValueChemicalStack) res2).getRawValue().isEmpty(), true, "cooledcoolantof(gold) = empty");
 
         IValue res3 = MekanismOperators.OBJECT_CHEMICALSTACK_COOLEDCOOLANTOF.evaluate(eSodium);
-        TestHelpers.assertEqual(((ValueObjectTypeChemicalStack.ValueChemicalStack) res3).getRawValue().equals(new ChemicalStack(MekanismChemicals.SUPERHEATED_SODIUM, 1000)), true, "cooledcoolantof(sodiumSuperheated) = true");
+        TestHelpers.assertEqual(((ValueObjectTypeChemicalStack.ValueChemicalStack) res3).getRawValue().equals(new ChemicalStack(ChemicalHelpers.getChemical(ChemicalIds.SUPERHEATED_SODIUM), 1000)), true, "cooledcoolantof(sodiumSuperheated) = true");
 
         IValue res4 = MekanismOperators.OBJECT_CHEMICALSTACK_COOLEDCOOLANTOF.evaluate(eSodiumSuperheated);
         TestHelpers.assertEqual(((ValueObjectTypeChemicalStack.ValueChemicalStack) res4).getRawValue().isEmpty(), true, "cooledcoolantof(sodiumSuperheated) = empty");
@@ -403,7 +402,7 @@ public class TestChemicalStackOperators {
         TestHelpers.assertEqual(((ValueObjectTypeChemicalStack.ValueChemicalStack) res3).getRawValue().isEmpty(), true, "heatedcoolantof(sodium) = empty");
 
         IValue res4 = MekanismOperators.OBJECT_CHEMICALSTACK_HEATEDCOOLANTOF.evaluate(eSodiumSuperheated);
-        TestHelpers.assertEqual(((ValueObjectTypeChemicalStack.ValueChemicalStack) res4).getRawValue().equals(new ChemicalStack(MekanismChemicals.SODIUM, 1000)), true, "heatedcoolantof(sodiumSuperheated) = sodium");
+        TestHelpers.assertEqual(((ValueObjectTypeChemicalStack.ValueChemicalStack) res4).getRawValue().equals(new ChemicalStack(ChemicalHelpers.getChemical(ChemicalIds.SODIUM), 1000)), true, "heatedcoolantof(sodiumSuperheated) = sodium");
     }
 
     @IntegrationTest(expected = EvaluationException.class)
@@ -464,7 +463,7 @@ public class TestChemicalStackOperators {
     public void testBurnTicks() throws EvaluationException {
         IValue res1 = MekanismOperators.OBJECT_CHEMICALSTACK_BURN_TICKS.evaluate(eHydrogen);
         Asserts.check(res1 instanceof ValueTypeInteger.ValueInteger, "result is an integer");
-        TestHelpers.assertEqual(((ValueTypeInteger.ValueInteger) res1).getRawValue(), 1, "burnticks(hydrogen) = 1");
+        TestHelpers.assertEqual(((ValueTypeInteger.ValueInteger) res1).getRawValue(), 10, "burnticks(hydrogen) = 10");
 
         IValue res2 = MekanismOperators.OBJECT_CHEMICALSTACK_BURN_TICKS.evaluate(eGold);
         TestHelpers.assertEqual(((ValueTypeInteger.ValueInteger) res2).getRawValue(), 0, "burnticks(gold) = 0");
@@ -499,7 +498,7 @@ public class TestChemicalStackOperators {
     public void testEnergyPerTick() throws EvaluationException {
         IValue res1 = MekanismOperators.OBJECT_CHEMICALSTACK_ENERGY_PER_TICK.evaluate(eHydrogen);
         Asserts.check(res1 instanceof ValueTypeLong.ValueLong, "result is a long");
-        TestHelpers.assertEqual(((ValueTypeLong.ValueLong) res1).getRawValue(), 200L, "energypertick(hydrogen) = 200");
+        TestHelpers.assertEqual(((ValueTypeLong.ValueLong) res1).getRawValue(), 2L, "energypertick(hydrogen) = 2");
 
         IValue res2 = MekanismOperators.OBJECT_CHEMICALSTACK_ENERGY_PER_TICK.evaluate(eGold);
         TestHelpers.assertEqual(((ValueTypeLong.ValueLong) res2).getRawValue(), 0L, "energypertick(gold) = 0");
@@ -592,8 +591,8 @@ public class TestChemicalStackOperators {
     public void testWithAmount() throws EvaluationException {
         IValue res1 = MekanismOperators.OBJECT_CHEMICALSTACK_WITH_AMOUNT.evaluate(eHydrogen, l100);
         Asserts.check(res1 instanceof ValueObjectTypeChemicalStack.ValueChemicalStack, "result is a chemical");
-        TestHelpers.assertEqual(((ValueObjectTypeChemicalStack.ValueChemicalStack) res1).getRawValue().equals(new ChemicalStack(MekanismChemicals.HYDROGEN, 100)), true, "withamount(hydrogen:1000, 100) = hydrogen:100");
-        TestHelpers.assertEqual(((ValueObjectTypeChemicalStack.ValueChemicalStack) res1).getRawValue().equals(new ChemicalStack(MekanismChemicals.HYDROGEN, 1000)), false, "withamount(hydrogen:1000, 100) != hydrogen:1000");
+        TestHelpers.assertEqual(((ValueObjectTypeChemicalStack.ValueChemicalStack) res1).getRawValue().equals(new ChemicalStack(ChemicalHelpers.getChemical(ChemicalIds.HYDROGEN), 100)), true, "withamount(hydrogen:1000, 100) = hydrogen:100");
+        TestHelpers.assertEqual(((ValueObjectTypeChemicalStack.ValueChemicalStack) res1).getRawValue().equals(new ChemicalStack(ChemicalHelpers.getChemical(ChemicalIds.HYDROGEN), 1000)), false, "withamount(hydrogen:1000, 100) != hydrogen:1000");
     }
 
     @IntegrationTest(expected = EvaluationException.class)
@@ -654,8 +653,8 @@ public class TestChemicalStackOperators {
         Asserts.check(res1 instanceof ValueTypeList.ValueList<?,?>, "result is a list");
         IValueTypeListProxy<ValueObjectTypeChemicalStack, ValueObjectTypeChemicalStack.ValueChemicalStack> list = ((ValueTypeList.ValueList<ValueObjectTypeChemicalStack, ValueObjectTypeChemicalStack.ValueChemicalStack>) res1).getRawValue();
         TestHelpers.assertEqual(list.getLength(), 2, "tagstacks(mekanism:water_vapor).length = 2");
-        TestHelpers.assertEqual(list.get(0).getRawValue().equals(new ChemicalStack(MekanismChemicals.WATER_VAPOR, 1000)), true, "tagstacks(mekanism:water_vapor)[0] = water_vapor");
-        TestHelpers.assertEqual(list.get(1).getRawValue().equals(new ChemicalStack(MekanismChemicals.STEAM, 1000)), true, "tagstacks(mekanism:water_vapor)[1] = steam");
+        TestHelpers.assertEqual(list.get(0).getRawValue().equals(new ChemicalStack(ChemicalHelpers.getChemical(ChemicalIds.WATER_VAPOR), 1000)), true, "tagstacks(mekanism:water_vapor)[0] = water_vapor");
+        TestHelpers.assertEqual(list.get(1).getRawValue().equals(new ChemicalStack(ChemicalHelpers.getChemical(ChemicalIds.STEAM), 1000)), true, "tagstacks(mekanism:water_vapor)[1] = steam");
 
         IValue res2 = MekanismOperators.OBJECT_CHEMICALSTACK_TAG_STACKS.evaluate(new DummyVariable<>(ValueTypes.STRING, ValueTypeString.ValueString.of("none")));
         TestHelpers.assertEqual(((ValueTypeList.ValueList<?, ?>) res2).getRawValue().getLength(), 0, "tagstacks(none) = empty");
@@ -685,7 +684,7 @@ public class TestChemicalStackOperators {
         IValue res1 = MekanismOperators.OBJECT_CHEMICALSTACK_BY_NAME.evaluate(new IVariable[]{sWaterVapor});
         Asserts.check(res1 instanceof ValueObjectTypeChemicalStack.ValueChemicalStack, "result is a chemical");
         TestHelpers.assertEqual(((ValueObjectTypeChemicalStack.ValueChemicalStack) res1).getRawValue().getChemical(),
-                new ChemicalStack(MekanismChemicals.WATER_VAPOR, 1000).getChemical(), "chemicalbyname(mekanism:watervapor) = watervapor");
+                new ChemicalStack(ChemicalHelpers.getChemical(ChemicalIds.WATER_VAPOR), 1000).getChemical(), "chemicalbyname(mekanism:watervapor) = watervapor");
     }
 
     @IntegrationTest(expected = EvaluationException.class)

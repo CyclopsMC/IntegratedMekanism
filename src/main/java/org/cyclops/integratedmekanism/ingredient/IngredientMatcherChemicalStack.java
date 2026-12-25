@@ -1,8 +1,7 @@
 package org.cyclops.integratedmekanism.ingredient;
 
-import mekanism.api.chemical.Chemical;
+import mekanism.api.chemical.ChemicalIds;
 import mekanism.api.chemical.ChemicalStack;
-import net.minecraft.core.DefaultedRegistry;
 import net.minecraft.network.chat.MutableComponent;
 import org.cyclops.commoncapabilities.api.ingredient.IIngredientMatcher;
 import org.cyclops.integratedmekanism.core.ChemicalHelpers;
@@ -26,6 +25,11 @@ public class IngredientMatcherChemicalStack implements IIngredientMatcher<Chemic
     @Override
     public Integer getExactMatchCondition() {
         return ChemicalMatch.EXACT;
+    }
+
+    @Override
+    public Integer getQuantityMatchCondition() {
+        return ChemicalMatch.AMOUNT;
     }
 
     @Override
@@ -56,7 +60,7 @@ public class IngredientMatcherChemicalStack implements IIngredientMatcher<Chemic
 
         int code = 1;
         code = 31 * code + instance.getChemical().hashCode();
-        code = 31 * code + Long.hashCode(instance.getAmount());
+        code = 31 * code + instance.amount();
         return code;
     }
 
@@ -70,7 +74,7 @@ public class IngredientMatcherChemicalStack implements IIngredientMatcher<Chemic
 
     @Override
     public long getQuantity(ChemicalStack instance) {
-        return instance.getAmount();
+        return instance.amount();
     }
 
     @Override
@@ -84,6 +88,11 @@ public class IngredientMatcherChemicalStack implements IIngredientMatcher<Chemic
     }
 
     @Override
+    public ChemicalStack getNonEmptyInstance() {
+        return new ChemicalStack(ChemicalHelpers.getChemical(ChemicalIds.HYDROGEN), ChemicalHelpers.BUCKET_VOLUME);
+    }
+
+    @Override
     public boolean isEmpty(ChemicalStack instance) {
         return instance.isEmpty();
     }
@@ -94,20 +103,19 @@ public class IngredientMatcherChemicalStack implements IIngredientMatcher<Chemic
             return getEmptyInstance();
         }
         if (instance.isEmpty()) {
-            Chemical someType = ChemicalHelpers.getStackRegistry().iterator().next();
-            return someType.getStack(quantity);
+            return new ChemicalStack(ChemicalHelpers.getChemical(ChemicalIds.HYDROGEN), ChemicalHelpers.castAmount(quantity));
         }
-        if (instance.getAmount() == quantity) {
+        if (instance.amount() == quantity) {
             return instance;
         }
         ChemicalStack copy = instance.copy();
-        copy.setAmount(quantity);
+        copy.setAmount(ChemicalHelpers.castAmount(quantity));
         return copy;
     }
 
     @Override
     public long getMaximumQuantity() {
-        return Long.MAX_VALUE;
+        return Integer.MAX_VALUE;
     }
 
     @Override
@@ -117,18 +125,17 @@ public class IngredientMatcherChemicalStack implements IIngredientMatcher<Chemic
 
     @Override
     public String localize(ChemicalStack instance) {
-        return instance.getTextComponent().getString();
+        return getDisplayName(instance).getString();
     }
 
     @Override
     public MutableComponent getDisplayName(ChemicalStack instance) {
-        return instance.getTextComponent().plainCopy();
+        return ChemicalHelpers.getDisplayName(instance);
     }
 
     @Override
     public String toString(ChemicalStack instance) {
-        DefaultedRegistry<Chemical> registry = ChemicalHelpers.getStackRegistry();
-        return String.format("%s %s", registry.getKey(instance.getChemical()), instance.getAmount());
+        return String.format("%s %s", ChemicalHelpers.getId(instance), instance.amount());
     }
 
     @Override
@@ -142,9 +149,9 @@ public class IngredientMatcherChemicalStack implements IIngredientMatcher<Chemic
         } else if (o2.isEmpty()) {
             return 1;
         } else if (o1.getChemical() == o2.getChemical()) {
-            return (int) (o1.getAmount() - o2.getAmount());
+            return o1.amount() - o2.amount();
         }
-        return o1.getChemical().getRegistryName().compareTo(o2.getChemical().getRegistryName());
+        return ChemicalHelpers.getId(o1).compareTo(ChemicalHelpers.getId(o2));
     }
 
 }

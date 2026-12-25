@@ -45,7 +45,7 @@ public class ChemicalDissolutionRecipeHandler extends MekanismRecipeHandler<Chem
     @Override
     protected void recipeToOutputs(ChemicalDissolutionRecipe recipe, Map<IngredientComponent<?, ?>, List<?>> outputs) {
         outputs.put(MekanismIngredientComponents.INGREDIENT_CHEMICALSTACK, Lists.newArrayList(
-                recipe.getOutputDefinition().get(0)
+                toStack(recipe.getOutputDefinition(getContextMap()).get(0))
         ));
     }
 
@@ -53,10 +53,10 @@ public class ChemicalDissolutionRecipeHandler extends MekanismRecipeHandler<Chem
     protected void recipeToOutputsSimulated(ChemicalDissolutionRecipe recipe, IMixedIngredients input, Map<IngredientComponent<?, ?>, List<?>> outputs) {
         ChemicalStack chemicalStack = input.getInstances(MekanismIngredientComponents.INGREDIENT_CHEMICALSTACK).get(0);
         outputs.put(MekanismIngredientComponents.INGREDIENT_CHEMICALSTACK, Lists.newArrayList(
-                recipe.getOutput(
+                toStack(recipe.getOutput(
                         input.getInstances(IngredientComponents.ITEMSTACK).get(0),
                         chemicalStack
-                )
+                ))
         ));
     }
 

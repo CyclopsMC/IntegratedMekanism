@@ -4,12 +4,14 @@ import mekanism.api.chemical.ChemicalStack;
 import mekanism.client.gui.GuiUtils;
 import mekanism.client.render.MekanismRenderer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.network.chat.Component;
 import org.cyclops.cyclopscore.client.gui.GuiGraphicsExtended;
 import org.cyclops.integratedstorage.api.battery.client.IBatteryTypeClient;
+import org.cyclops.integratedmekanism.core.ChemicalHelpers;
 import org.cyclops.integratedstorage.blockentity.BlockEntityIngredientBattery;
+import org.cyclops.integratedstorage.client.render.blockentity.RenderBlockEntityCapsuleBattery;
 
 import javax.annotation.Nullable;
 
@@ -20,16 +22,14 @@ import javax.annotation.Nullable;
 public class ChemicalBatteryTypeClient implements IBatteryTypeClient<ChemicalStack> {
 
     @Override
-    public BlockEntityRendererProvider<BlockEntityIngredientBattery> getBlockEntityRenderer() {
+    public BlockEntityRendererProvider<BlockEntityIngredientBattery, RenderBlockEntityCapsuleBattery.RenderState<ChemicalStack>> getBlockEntityRenderer() {
         return RenderBlockEntityChemicalBattery::new;
     }
 
     @Override
-    public void renderPrototype(GuiGraphics guiGraphics, ChemicalStack prototype, int x, int y, @Nullable String quantity) {
-        MekanismRenderer.color(guiGraphics, prototype);
-        GuiUtils.drawTiledSprite(guiGraphics, x, y, 16, 16, 16, MekanismRenderer.getSprite(prototype.getChemical().getIcon()),
-                16, 16, 100, GuiUtils.TilingDirection.UP_RIGHT);
-        MekanismRenderer.resetColor(guiGraphics);
+    public void renderPrototype(GuiGraphicsExtractor guiGraphics, ChemicalStack prototype, int x, int y, @Nullable String quantity) {
+        GuiUtils.drawTiledSprite(guiGraphics, x, y, 16, 16, MekanismRenderer.getChemicalTexture(prototype),
+                GuiUtils.TilingDirection.UP_RIGHT, MekanismRenderer.color(prototype));
         if (quantity != null) {
             new GuiGraphicsExtended(guiGraphics).drawSlotText(Minecraft.getInstance().font, quantity, x, y);
         }
@@ -37,7 +37,7 @@ public class ChemicalBatteryTypeClient implements IBatteryTypeClient<ChemicalSta
 
     @Override
     public Component getName(ChemicalStack prototype) {
-        return prototype.getTextComponent();
+        return ChemicalHelpers.getDisplayName(prototype);
     }
 
 }

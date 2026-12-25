@@ -2,12 +2,10 @@ package org.cyclops.integratedmekanism.network.packet;
 
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import org.cyclops.cyclopscore.network.CodecField;
 import org.cyclops.cyclopscore.network.PacketCodec;
 import org.cyclops.integrateddynamics.api.logicprogrammer.ILogicProgrammerElement;
@@ -23,7 +21,7 @@ import org.cyclops.integratedmekanism.logicprogrammer.ValueTypeRecipeChemicalLPE
  */
 public class LogicProgrammerValueTypeRecipeChemicalSlotPropertiesChangedPacket extends PacketCodec<LogicProgrammerValueTypeRecipeChemicalSlotPropertiesChangedPacket> {
 
-    public static final Type<LogicProgrammerValueTypeRecipeChemicalSlotPropertiesChangedPacket> ID = new Type<>(ResourceLocation.fromNamespaceAndPath(Reference.MOD_ID, "lp_valuetype_recipe_chemical_slot_properties_changed"));
+    public static final Type<LogicProgrammerValueTypeRecipeChemicalSlotPropertiesChangedPacket> ID = new Type<>(Identifier.fromNamespaceAndPath(Reference.MOD_ID, "lp_valuetype_recipe_chemical_slot_properties_changed"));
     public static final StreamCodec<RegistryFriendlyByteBuf, LogicProgrammerValueTypeRecipeChemicalSlotPropertiesChangedPacket> CODEC = getCodec(LogicProgrammerValueTypeRecipeChemicalSlotPropertiesChangedPacket::new);
 
     @CodecField
@@ -56,7 +54,6 @@ public class LogicProgrammerValueTypeRecipeChemicalSlotPropertiesChangedPacket e
     }
 
     @Override
-    @OnlyIn(Dist.CLIENT)
     public void actionClient(Level world, Player player) {
 
     }

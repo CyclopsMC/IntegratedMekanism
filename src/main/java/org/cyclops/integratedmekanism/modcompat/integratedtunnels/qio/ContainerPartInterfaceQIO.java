@@ -4,12 +4,14 @@ import com.google.common.collect.Lists;
 import mekanism.api.security.SecurityMode;
 import mekanism.common.content.qio.QIOFrequency;
 import mekanism.common.lib.frequency.Frequency;
-import mekanism.common.lib.frequency.FrequencyManager;
-import mekanism.common.lib.frequency.FrequencyManagerWrapper;
-import mekanism.common.lib.frequency.FrequencyType;
+import mekanism.common.lib.frequency.FrequencyController;
+import mekanism.common.lib.frequency.FrequencyLookup;
+import mekanism.common.lib.frequency.FrequencyTypes;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -57,8 +59,8 @@ public class ContainerPartInterfaceQIO extends ContainerExtended {
 
     private int ticks = 0;
 
-    public ContainerPartInterfaceQIO(int id, Inventory playerInventory, RegistryFriendlyByteBuf packetBuffer) {
-        this(id, playerInventory, PartHelpers.readPartTarget(packetBuffer), Optional.empty(), PartHelpers.readPart(packetBuffer));
+    public ContainerPartInterfaceQIO(int id, Inventory playerInventory, FriendlyByteBuf packetBuffer) {
+        this(id, playerInventory, PartHelpers.readPartTarget((RegistryFriendlyByteBuf) packetBuffer), Optional.empty(), PartHelpers.readPart(packetBuffer));
     }
 
     public ContainerPartInterfaceQIO(int id, Inventory playerInventory, PartTarget target,
@@ -67,7 +69,7 @@ public class ContainerPartInterfaceQIO extends ContainerExtended {
         this.target = target;
         this.partContainer = partContainer;
         this.partType = partType;
-        this.world = player.getCommandSenderWorld();
+        this.world = player.level();
 
         this.frequenciesValueId = getNextValueId();
         this.linkValueId = getNextValueId();
@@ -203,13 +205,13 @@ public class ContainerPartInterfaceQIO extends ContainerExtended {
 
     @Nullable
     protected static QIOFrequency getFrequency(CompoundTag selection) {
-        if (!selection.hasUUID("owner")) {
+        UUID owner = selection.read("owner", UUIDUtil.CODEC).orElse(null);
+        if (owner == null) {
             return null;
         }
-        String name = selection.getString("name");
-        SecurityMode securityMode = SecurityMode.BY_ID.apply(selection.getInt("security"));
-        UUID owner = selection.getUUID("owner");
-        FrequencyManager<QIOFrequency> manager = FrequencyType.QIO.getManager(new Frequency.FrequencyIdentity(name, securityMode, owner), owner);
+        String name = selection.getStringOr("name", "");
+        SecurityMode securityMode = SecurityMode.BY_ID.apply(selection.getIntOr("security", 0));
+        FrequencyLookup<QIOFrequency> manager = FrequencyTypes.QIO.getLookup(new Frequency.FrequencyIdentity(name, securityMode, owner), owner);
         return manager == null ? null : manager.getFrequency(name);
     }
 
@@ -218,19 +220,19 @@ public class ContainerPartInterfaceQIO extends ContainerExtended {
      * @return All QIO frequencies the given player can access.
      */
     public static ListTag createFrequencyList(UUID player) {
-        FrequencyManagerWrapper<QIOFrequency> managers = FrequencyType.QIO.getManagerWrapper();
+        FrequencyController<QIOFrequency> managers = FrequencyTypes.QIO.getController();
         Set<QIOFrequency> frequencies = new LinkedHashSet<>();
-        frequencies.addAll(managers.getPrivateManager(player).getFrequencies());
+        frequencies.addAll(managers.getPrivateLookup(player).getFrequencies());
         // Make sure the player's own trusted frequencies are loaded
-        managers.getTrustedManager(player);
-        for (FrequencyManager<QIOFrequency> manager : managers.getTrustedManagers()) {
+        managers.getTrustedLookup(player);
+        for (FrequencyLookup<QIOFrequency> manager : managers.getTrustedLookups()) {
             for (QIOFrequency frequency : manager.getFrequencies()) {
                 if (QIOFrequencyLink.canAccess(frequency, player)) {
                     frequencies.add(frequency);
                 }
             }
         }
-        frequencies.addAll(managers.getPublicManager().getFrequencies());
+        frequencies.addAll(managers.getPublicLookup().getFrequencies());
 
         List<QIOFrequency> sorted = Lists.newArrayList(frequencies);
         sorted.sort(Comparator.comparing((QIOFrequency frequency) -> !Objects.equals(frequency.getOwner(), player))
@@ -244,7 +246,7 @@ public class ContainerPartInterfaceQIO extends ContainerExtended {
             CompoundTag tag = new CompoundTag();
             tag.putString("name", frequency.getName());
             tag.putInt("security", frequency.getSecurity().ordinal());
-            tag.putUUID("owner", frequency.getOwner());
+            tag.store("owner", UUIDUtil.CODEC, frequency.getOwner());
             tag.putString("ownerName", frequency.getOwnerName());
             int[] rgb = frequency.getColor().getRgbCode();
             tag.putInt("color", (rgb[0] << 16) | (rgb[1] << 8) | rgb[2]);

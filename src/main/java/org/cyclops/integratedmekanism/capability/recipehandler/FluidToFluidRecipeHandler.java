@@ -18,9 +18,9 @@ import java.util.function.Supplier;
 /**
  * @author rubensworks
  */
-public class FluidToFluidRecipeHandler extends MekanismRecipeHandler<FluidToFluidRecipe> {
+public class FluidToFluidRecipeHandler extends MekanismRecipeHandler<FluidToFluidRecipe<?, ?>> {
 
-    protected FluidToFluidRecipeHandler(IMekanismRecipeTypeProvider<?, ? extends FluidToFluidRecipe, ?> recipeType, Supplier<Level> levelSupplier) {
+    protected FluidToFluidRecipeHandler(IMekanismRecipeTypeProvider<?, ?, ?, ? extends FluidToFluidRecipe<?, ?>, ?> recipeType, Supplier<Level> levelSupplier) {
         super(recipeType, levelSupplier, Set.of(IngredientComponents.FLUIDSTACK), Set.of(IngredientComponents.FLUIDSTACK));
     }
 
@@ -30,28 +30,28 @@ public class FluidToFluidRecipeHandler extends MekanismRecipeHandler<FluidToFlui
     }
 
     @Override
-    protected void recipeToInputs(FluidToFluidRecipe recipe, Map<IngredientComponent<?, ?>, List<IPrototypedIngredientAlternatives<?, ?>>> inputs) {
+    protected void recipeToInputs(FluidToFluidRecipe<?, ?> recipe, Map<IngredientComponent<?, ?>, List<IPrototypedIngredientAlternatives<?, ?>>> inputs) {
         inputs.put(IngredientComponents.FLUIDSTACK, List.of(
                 new PrototypedIngredientAlternativesList<>(getPrototypesFromFluidIngredient(recipe.getInput()))
         ));
     }
 
     @Override
-    protected void recipeToOutputs(FluidToFluidRecipe recipe, Map<IngredientComponent<?, ?>, List<?>> outputs) {
+    protected void recipeToOutputs(FluidToFluidRecipe<?, ?> recipe, Map<IngredientComponent<?, ?>, List<?>> outputs) {
         outputs.put(IngredientComponents.FLUIDSTACK, Lists.newArrayList(
-                recipe.getOutputDefinition().get(0)
+                toStack(recipe.getOutputDefinition(getContextMap()).get(0))
         ));
     }
 
     @Override
-    protected void recipeToOutputsSimulated(FluidToFluidRecipe recipe, IMixedIngredients input, Map<IngredientComponent<?, ?>, List<?>> outputs) {
-        outputs.put(IngredientComponents.FLUIDSTACK, Lists.newArrayList(recipe.getOutput(
+    protected void recipeToOutputsSimulated(FluidToFluidRecipe<?, ?> recipe, IMixedIngredients input, Map<IngredientComponent<?, ?>, List<?>> outputs) {
+        outputs.put(IngredientComponents.FLUIDSTACK, Lists.newArrayList(toStack(recipe.getOutput(
                 input.getInstances(IngredientComponents.FLUIDSTACK).get(0)
-        )));
+        ))));
     }
 
     @Override
-    protected boolean doesRecipeMatchInput(FluidToFluidRecipe recipe, IMixedIngredients input) {
+    protected boolean doesRecipeMatchInput(FluidToFluidRecipe<?, ?> recipe, IMixedIngredients input) {
         return recipe.getInput().test(input.getInstances(IngredientComponents.FLUIDSTACK).get(0));
     }
 }

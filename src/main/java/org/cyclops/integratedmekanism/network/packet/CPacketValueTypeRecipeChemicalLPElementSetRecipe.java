@@ -3,13 +3,11 @@ package org.cyclops.integratedmekanism.network.packet;
 import mekanism.api.chemical.ChemicalStack;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.fluids.FluidStack;
 import org.cyclops.cyclopscore.network.CodecField;
 import org.cyclops.cyclopscore.network.PacketCodec;
@@ -26,7 +24,7 @@ import java.util.List;
  */
 public class CPacketValueTypeRecipeChemicalLPElementSetRecipe extends PacketCodec<CPacketValueTypeRecipeChemicalLPElementSetRecipe> {
 
-    public static final Type<CPacketValueTypeRecipeChemicalLPElementSetRecipe> ID = new Type<>(ResourceLocation.fromNamespaceAndPath(Reference.MOD_ID, "valuetype_recipe_chemical_lp_element_set_recipe"));
+    public static final Type<CPacketValueTypeRecipeChemicalLPElementSetRecipe> ID = new Type<>(Identifier.fromNamespaceAndPath(Reference.MOD_ID, "valuetype_recipe_chemical_lp_element_set_recipe"));
     public static final StreamCodec<RegistryFriendlyByteBuf, CPacketValueTypeRecipeChemicalLPElementSetRecipe> CODEC = getCodec(CPacketValueTypeRecipeChemicalLPElementSetRecipe::new);
 
     static {
@@ -80,7 +78,6 @@ public class CPacketValueTypeRecipeChemicalLPElementSetRecipe extends PacketCode
     }
 
     @Override
-    @OnlyIn(Dist.CLIENT)
     public void actionClient(Level world, Player player) {
 
     }
@@ -89,7 +86,7 @@ public class CPacketValueTypeRecipeChemicalLPElementSetRecipe extends PacketCode
     public void actionServer(Level world, ServerPlayer player) {
         if(player.containerMenu.containerId == windowId) {
             ContainerLogicProgrammerBase container = (ContainerLogicProgrammerBase) player.containerMenu;
-            ValueTypeRecipeChemicalLPElement element = (ValueTypeRecipeChemicalLPElement) container.getActiveElement();
+            ValueTypeRecipeChemicalLPElement element = (ValueTypeRecipeChemicalLPElement) (Object) container.getActiveElement();
             element.setRecipeGrid(container, itemInputs, fluidInputs, chemicalInputs, itemOutputs, fluidOutputs, chemicalOutputs);
         }
     }

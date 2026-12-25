@@ -1,11 +1,17 @@
 package org.cyclops.integratedmekanism.gametest;
 
+import mekanism.common.component.ConfigurationData;
+import mekanism.api.SerializationConstants;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
+import org.cyclops.integrateddynamics.api.part.PartPathElement;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import mekanism.common.lib.frequency.FrequencyTypes;
 import com.mojang.authlib.GameProfile;
-import mekanism.api.Action;
 import mekanism.api.security.SecurityMode;
 import mekanism.common.content.qio.QIOFrequency;
 import mekanism.common.lib.frequency.Frequency;
-import mekanism.common.lib.frequency.FrequencyType;
 import mekanism.common.registries.MekanismBlocks;
 import mekanism.common.registries.MekanismDataComponents;
 import mekanism.common.registries.MekanismItems;
@@ -14,7 +20,7 @@ import mekanism.common.tile.qio.TileEntityQIODriveArray;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.gametest.framework.GameTest;
+import org.cyclops.cyclopscore.gametest.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntTag;
@@ -33,7 +39,6 @@ import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.cyclops.commoncapabilities.api.capability.itemhandler.ItemMatch;
 import org.cyclops.commoncapabilities.api.ingredient.IngredientComponent;
 import org.cyclops.commoncapabilities.api.ingredient.storage.IIngredientComponentStorage;
@@ -62,10 +67,9 @@ import java.util.UUID;
 import static org.cyclops.integrateddynamics.gametest.GameTestHelpersIntegratedDynamics.placeVariableInWriter;
 
 // Not a @GameTestHolder, as those are always loaded, which crashes without Integrated Tunnels. Registered by ModCompatInitializerIntegratedTunnels.
-@PrefixGameTestTemplate(false)
 public class GameTestsQIOInterface {
 
-    public static final String TEMPLATE_EMPTY = "empty10";
+    public static final String TEMPLATE_EMPTY = Reference.MOD_ID + ":empty10";
     public static final int TIMEOUT = 2000;
     public static final BlockPos POS = BlockPos.ZERO.offset(4, 0, 4);
 
@@ -80,10 +84,22 @@ public class GameTestsQIOInterface {
      */
     public static QIOFrequency createFrequency(GameTestHelper helper, BlockPos pos, ServerPlayer owner, String name, SecurityMode securityMode) {
         helper.setBlock(pos, MekanismBlocks.QIO_DRIVE_ARRAY.get());
-        TileEntityQIODriveArray driveArray = helper.getBlockEntity(pos);
-        driveArray.getFrequencyComponent().setFrequencyFromData(FrequencyType.QIO, new Frequency.FrequencyIdentity(name, securityMode, owner.getUUID()), owner.getUUID());
-        driveArray.getDriveSlots().get(0).setStack(new ItemStack(MekanismItems.BASE_QIO_DRIVE.get()));
+        TileEntityQIODriveArray driveArray = helper.getBlockEntity(pos, TileEntityQIODriveArray.class);
+        driveArray.getFrequencyComponent().setFrequencyFromData(FrequencyTypes.QIO, new Frequency.FrequencyIdentity(name, securityMode, owner.getUUID()), owner.getUUID());
+        driveArray.getDriveSlots().get(0).setContents(ItemResource.of(MekanismItems.BASE_QIO_DRIVE.get()), 1, null);
         return driveArray.getQIOFrequency();
+    }
+
+    private static CompoundTag serializeState(GameTestHelper helper, PartTypeInterfaceQIO.State state) {
+        TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, helper.getLevel().registryAccess());
+        state.serialize(output);
+        return output.buildResult();
+    }
+
+    private static PartTypeInterfaceQIO.State deserializeState(GameTestHelper helper, CompoundTag tag) {
+        PartTypeInterfaceQIO.State state = new PartTypeInterfaceQIO.State();
+        state.deserialize(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), tag));
+        return state;
     }
 
     public static QIOFrequency createFrequency(GameTestHelper helper, BlockPos pos, ServerPlayer owner) {
@@ -135,12 +151,12 @@ public class GameTestsQIOInterface {
 
     // ===== Linking =====
 
-    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
     public void testQIOInterfaceLinkExposesItems(GameTestHelper helper) {
         ServerPlayer owner = helper.makeMockServerPlayerInLevel();
         QIOFrequency frequency = createFrequency(helper, POS.west(3), owner);
-        frequency.massInsert(new ItemStack(Items.DIAMOND), 30, Action.EXECUTE);
-        frequency.massInsert(new ItemStack(Items.COBBLESTONE), 200, Action.EXECUTE);
+        GameTestHelpersMekanism.qioInsert(frequency, new ItemStack(Items.DIAMOND), 30);
+        GameTestHelpersMekanism.qioInsert(frequency, new ItemStack(Items.COBBLESTONE), 200);
 
         // The interface faces up, away from the drive array, as it needs no physical connection
         PartPos pos = placeInterface(helper, POS, Direction.UP);
@@ -156,11 +172,11 @@ public class GameTestsQIOInterface {
         });
     }
 
-    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
     public void testQIOInterfaceUnlink(GameTestHelper helper) {
         ServerPlayer owner = helper.makeMockServerPlayerInLevel();
         QIOFrequency frequency = createFrequency(helper, POS.west(3), owner);
-        frequency.massInsert(new ItemStack(Items.DIAMOND), 30, Action.EXECUTE);
+        GameTestHelpersMekanism.qioInsert(frequency, new ItemStack(Items.DIAMOND), 30);
         PartPos pos = placeInterface(helper, POS, Direction.UP);
         link(pos, frequency, owner);
 
@@ -179,7 +195,7 @@ public class GameTestsQIOInterface {
                 .thenSucceed();
     }
 
-    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
     public void testQIOInterfaceSeesMekanismChanges(GameTestHelper helper) {
         ServerPlayer owner = helper.makeMockServerPlayerInLevel();
         QIOFrequency frequency = createFrequency(helper, POS.west(3), owner);
@@ -187,14 +203,14 @@ public class GameTestsQIOInterface {
         link(pos, frequency, owner);
 
         // Changes made on the Mekanism side are visible to the network
-        frequency.massInsert(new ItemStack(Items.EMERALD), 12, Action.EXECUTE);
+        GameTestHelpersMekanism.qioInsert(frequency, new ItemStack(Items.EMERALD), 12);
 
         helper.succeedWhen(() -> helper.assertValueEqual(countInChannel(pos, 0, new ItemStack(Items.EMERALD)), 12L, "Emeralds are not exposed"));
     }
 
     // ===== Transfers =====
 
-    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
     public void testQIOInterfaceImporterIntoQIO(GameTestHelper helper) {
         ServerPlayer owner = helper.makeMockServerPlayerInLevel();
         QIOFrequency frequency = createFrequency(helper, POS.west(3), owner);
@@ -205,10 +221,10 @@ public class GameTestsQIOInterface {
         helper.setBlock(POS.east(), RegistryEntries.BLOCK_CABLE.value());
         PartHelpers.addPart(helper.getLevel(), helper.absolutePos(POS.east()), Direction.EAST, PartTypes.IMPORTER_ITEM, new ItemStack(PartTypes.IMPORTER_ITEM.getItem()));
         helper.setBlock(POS.east().east(), Blocks.CHEST);
-        ChestBlockEntity chest = helper.getBlockEntity(POS.east().east());
+        ChestBlockEntity chest = helper.getBlockEntity(POS.east().east(), ChestBlockEntity.class);
         chest.setItem(0, new ItemStack(Items.GOLD_INGOT, 20));
         chest.setItem(1, new ItemStack(Items.DIAMOND_SWORD));
-        placeVariableInWriter(helper, PartPos.of(helper.getLevel(), helper.absolutePos(POS.east()), Direction.EAST), TunnelAspects.Write.Item.BOOLEAN_IMPORT, new ItemStack(RegistryEntries.ITEM_VARIABLE));
+        placeVariableInWriter(helper, helper.getLevel(), PartPos.of(helper.getLevel(), helper.absolutePos(POS.east()), Direction.EAST), TunnelAspects.Write.Item.BOOLEAN_IMPORT, new ItemStack(RegistryEntries.ITEM_VARIABLE));
 
         helper.succeedWhen(() -> {
             helper.assertContainerEmpty(POS.east().east());
@@ -217,11 +233,11 @@ public class GameTestsQIOInterface {
         });
     }
 
-    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
     public void testQIOInterfaceExporterFromQIO(GameTestHelper helper) {
         ServerPlayer owner = helper.makeMockServerPlayerInLevel();
         QIOFrequency frequency = createFrequency(helper, POS.west(3), owner);
-        frequency.massInsert(new ItemStack(Items.GOLD_INGOT), 20, Action.EXECUTE);
+        GameTestHelpersMekanism.qioInsert(frequency, new ItemStack(Items.GOLD_INGOT), 20);
         PartPos pos = placeInterface(helper, POS, Direction.UP);
         link(pos, frequency, owner);
 
@@ -229,21 +245,21 @@ public class GameTestsQIOInterface {
         helper.setBlock(POS.east(), RegistryEntries.BLOCK_CABLE.value());
         PartHelpers.addPart(helper.getLevel(), helper.absolutePos(POS.east()), Direction.EAST, PartTypes.EXPORTER_ITEM, new ItemStack(PartTypes.EXPORTER_ITEM.getItem()));
         helper.setBlock(POS.east().east(), Blocks.CHEST);
-        placeVariableInWriter(helper, PartPos.of(helper.getLevel(), helper.absolutePos(POS.east()), Direction.EAST), TunnelAspects.Write.Item.BOOLEAN_EXPORT, new ItemStack(RegistryEntries.ITEM_VARIABLE));
+        placeVariableInWriter(helper, helper.getLevel(), PartPos.of(helper.getLevel(), helper.absolutePos(POS.east()), Direction.EAST), TunnelAspects.Write.Item.BOOLEAN_EXPORT, new ItemStack(RegistryEntries.ITEM_VARIABLE));
 
         helper.succeedWhen(() -> {
-            helper.assertValueEqual(((ChestBlockEntity) helper.getBlockEntity(POS.east().east())).countItem(Items.GOLD_INGOT), 20, "Gold was not moved to the chest");
+            helper.assertValueEqual(helper.getBlockEntity(POS.east().east(), ChestBlockEntity.class).countItem(Items.GOLD_INGOT), 20, "Gold was not moved to the chest");
             helper.assertValueEqual(frequency.getTotalItemCount(), 0L, "QIO was not drained");
         });
     }
 
-    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
     public void testQIOInterfaceChannels(GameTestHelper helper) {
         ServerPlayer owner = helper.makeMockServerPlayerInLevel();
         QIOFrequency frequencyA = createFrequency(helper, POS.west(3), owner);
         QIOFrequency frequencyB = createFrequency(helper, POS.west(3).north(2), owner);
-        frequencyA.massInsert(new ItemStack(Items.DIAMOND), 5, Action.EXECUTE);
-        frequencyB.massInsert(new ItemStack(Items.EMERALD), 7, Action.EXECUTE);
+        GameTestHelpersMekanism.qioInsert(frequencyA, new ItemStack(Items.DIAMOND), 5);
+        GameTestHelpersMekanism.qioInsert(frequencyB, new ItemStack(Items.EMERALD), 7);
 
         PartPos posA = placeInterface(helper, POS, Direction.UP);
         PartPos posB = placeInterface(helper, POS, Direction.DOWN);
@@ -259,14 +275,14 @@ public class GameTestsQIOInterface {
         });
     }
 
-    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
     public void testQIOInterfaceStorageMatching(GameTestHelper helper) {
         ServerPlayer owner = helper.makeMockServerPlayerInLevel();
         QIOFrequency frequency = createFrequency(helper, POS.west(3), owner);
         ItemStack namedDiamond = new ItemStack(Items.DIAMOND);
         namedDiamond.set(DataComponents.CUSTOM_NAME, Component.literal("Named"));
-        frequency.massInsert(new ItemStack(Items.DIAMOND), 30, Action.EXECUTE);
-        frequency.massInsert(namedDiamond, 15, Action.EXECUTE);
+        GameTestHelpersMekanism.qioInsert(frequency, new ItemStack(Items.DIAMOND), 30);
+        GameTestHelpersMekanism.qioInsert(frequency, namedDiamond, 15);
         IngredientComponentStorageQIO storage = new IngredientComponentStorageQIO(() -> frequency);
 
         helper.assertValueEqual(storage.getMaxQuantity(), frequency.getTotalItemCountCapacity(), "Max quantity is incorrect");
@@ -290,7 +306,7 @@ public class GameTestsQIOInterface {
 
     // ===== Errors =====
 
-    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
     public void testQIOInterfaceFrequencyNotFound(GameTestHelper helper) {
         ServerPlayer owner = helper.makeMockServerPlayerInLevel();
         PartPos pos = placeInterface(helper, POS, Direction.UP);
@@ -300,16 +316,16 @@ public class GameTestsQIOInterface {
         helper.succeed();
     }
 
-    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
     public void testQIOInterfaceFrequencyDeleted(GameTestHelper helper) {
         ServerPlayer owner = helper.makeMockServerPlayerInLevel();
         QIOFrequency frequency = createFrequency(helper, POS.west(3), owner);
-        frequency.massInsert(new ItemStack(Items.DIAMOND), 5, Action.EXECUTE);
+        GameTestHelpersMekanism.qioInsert(frequency, new ItemStack(Items.DIAMOND), 5);
         PartPos pos = placeInterface(helper, POS, Direction.UP);
         link(pos, frequency, owner);
         assertStatus(helper, pos, QIOLinkStatus.LINKED);
 
-        FrequencyType.QIO.getManager(frequency.getIdentity(), owner.getUUID()).remove(frequency.getKey(), owner.getUUID());
+        FrequencyTypes.QIO.getLookup(frequency.getIdentity(), owner.getUUID()).remove(frequency.getKey(), owner.getUUID());
 
         helper.succeedWhen(() -> {
             assertStatus(helper, pos, QIOLinkStatus.NOT_FOUND);
@@ -317,13 +333,13 @@ public class GameTestsQIOInterface {
         });
     }
 
-    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
     public void testQIOInterfacePrivateFrequency(GameTestHelper helper) {
         ServerPlayer owner = helper.makeMockServerPlayerInLevel();
         ServerPlayer other = helper.makeMockServerPlayerInLevel();
         helper.assertFalse(owner.getUUID().equals(other.getUUID()), "Mock players must differ");
         QIOFrequency frequency = createFrequency(helper, POS.west(3), owner, uniqueFrequency(), SecurityMode.PRIVATE);
-        frequency.massInsert(new ItemStack(Items.DIAMOND), 5, Action.EXECUTE);
+        GameTestHelpersMekanism.qioInsert(frequency, new ItemStack(Items.DIAMOND), 5);
         PartPos pos = placeInterface(helper, POS, Direction.UP);
 
         // Another player can not link a private frequency
@@ -342,11 +358,11 @@ public class GameTestsQIOInterface {
                 .thenSucceed();
     }
 
-    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
     public void testQIOInterfaceSameFrequencyTwice(GameTestHelper helper) {
         ServerPlayer owner = helper.makeMockServerPlayerInLevel();
         QIOFrequency frequency = createFrequency(helper, POS.west(3), owner);
-        frequency.massInsert(new ItemStack(Items.DIAMOND), 5, Action.EXECUTE);
+        GameTestHelpersMekanism.qioInsert(frequency, new ItemStack(Items.DIAMOND), 5);
         PartPos posA = placeInterface(helper, POS, Direction.UP);
         PartPos posB = placeInterface(helper, POS, Direction.DOWN);
         link(posA, frequency, owner);
@@ -360,7 +376,7 @@ public class GameTestsQIOInterface {
 
     // ===== Items and configuration =====
 
-    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
     public void testQIOInterfaceItemPersistence(GameTestHelper helper) {
         ServerPlayer owner = helper.makeMockServerPlayerInLevel();
         QIOFrequency publicFrequency = createFrequency(helper, POS.west(3), owner);
@@ -372,8 +388,8 @@ public class GameTestsQIOInterface {
         ValueDeseralizationContext context = ValueDeseralizationContext.of(helper.getLevel());
 
         // The frequency is stored on the item, but not who authorized it
-        ItemStack itemPublic = PartTypesMekanismTunnels.INTERFACE_QIO.getItemStack(context, getState(posPublic), false);
-        ItemStack itemPrivate = PartTypesMekanismTunnels.INTERFACE_QIO.getItemStack(context, getState(posPrivate), false);
+        ItemStack itemPublic = PartTypesMekanismTunnels.INTERFACE_QIO.getItemStack(context, new PartPathElement(posPublic.getPos().getBlockPos()), getState(posPublic), false);
+        ItemStack itemPrivate = PartTypesMekanismTunnels.INTERFACE_QIO.getItemStack(context, new PartPathElement(posPrivate.getPos().getBlockPos()), getState(posPrivate), false);
         QIOFrequencyLink storedLink = itemPrivate.get(org.cyclops.integratedmekanism.RegistryEntries.DATACOMPONENT_QIO_FREQUENCY_LINK);
         helper.assertTrue(storedLink != null, "Frequency was not stored on the item");
         helper.assertValueEqual(storedLink.getName(), privateFrequency.getName(), "Stored frequency is incorrect");
@@ -391,7 +407,7 @@ public class GameTestsQIOInterface {
         });
     }
 
-    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
     public void testQIOInterfaceStatePersistence(GameTestHelper helper) {
         ServerPlayer owner = helper.makeMockServerPlayerInLevel();
         QIOFrequency frequency = createFrequency(helper, POS.west(3), owner, uniqueFrequency(), SecurityMode.PRIVATE);
@@ -400,35 +416,32 @@ public class GameTestsQIOInterface {
         ValueDeseralizationContext context = ValueDeseralizationContext.of(helper.getLevel());
 
         // Unlike the item, the saved part keeps who authorized the link
-        CompoundTag tag = new CompoundTag();
-        getState(pos).writeToNBT(context, tag);
-        PartTypeInterfaceQIO.State loaded = new PartTypeInterfaceQIO.State();
-        loaded.readFromNBT(context, tag);
+        CompoundTag tag = serializeState(helper, getState(pos));
+        PartTypeInterfaceQIO.State loaded = deserializeState(helper, tag);
         helper.assertValueEqual(loaded.getLink(), getState(pos).getLink(), "Link was not saved");
         helper.assertValueEqual(loaded.getLink().authorizer(), owner.getUUID(), "Authorizer was not saved");
         helper.assertValueEqual(loaded.getLinkStatus(), QIOLinkStatus.LINKED, "Status was not saved");
 
-        CompoundTag tagUnlinked = new CompoundTag();
-        new PartTypeInterfaceQIO.State().writeToNBT(context, tagUnlinked);
-        PartTypeInterfaceQIO.State loadedUnlinked = new PartTypeInterfaceQIO.State();
-        loadedUnlinked.readFromNBT(context, tagUnlinked);
+        CompoundTag tagUnlinked = serializeState(helper, new PartTypeInterfaceQIO.State());
+        PartTypeInterfaceQIO.State loadedUnlinked = deserializeState(helper, tagUnlinked);
         helper.assertTrue(loadedUnlinked.getLink() == null, "Unlinked state has a link after loading");
         helper.assertValueEqual(loadedUnlinked.getLinkStatus(), QIOLinkStatus.UNLINKED, "Unlinked status was not saved");
         helper.succeed();
     }
 
-    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
     public void testQIOInterfaceConfigurationCard(GameTestHelper helper) {
         ServerPlayer owner = helper.makeMockServerPlayerInLevel();
         QIOFrequency frequency = createFrequency(helper, POS.west(3), owner);
-        frequency.massInsert(new ItemStack(Items.DIAMOND), 5, Action.EXECUTE);
+        GameTestHelpersMekanism.qioInsert(frequency, new ItemStack(Items.DIAMOND), 5);
         PartPos pos = placeInterface(helper, POS, Direction.UP);
 
         // Copy the frequency from the drive array onto a configuration card, as Mekanism does
-        TileEntityQIOComponent driveArray = helper.getBlockEntity(POS.west(3));
-        CompoundTag data = driveArray.getConfigurationData(helper.getLevel().registryAccess(), owner);
+        TileEntityQIOComponent driveArray = helper.getBlockEntity(POS.west(3), TileEntityQIOComponent.class);
+        TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, helper.getLevel().registryAccess());
+        driveArray.writeConfigurationData(output.child(SerializationConstants.CONFIG), owner);
         ItemStack card = new ItemStack(MekanismItems.CONFIGURATION_CARD.get());
-        card.set(MekanismDataComponents.CONFIGURATION_DATA, data);
+        card.set(MekanismDataComponents.CONFIGURATION_DATA, new ConfigurationData(output.buildResult()));
 
         BlockPos blockPos = pos.getPos().getBlockPos();
         InteractionResult result = PartTypesMekanismTunnels.INTERFACE_QIO.onPartActivated(getState(pos), blockPos, helper.getLevel(), owner,
@@ -442,17 +455,17 @@ public class GameTestsQIOInterface {
         });
     }
 
-    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
     public void testQIOInterfaceContainer(GameTestHelper helper) {
         ServerPlayer owner = helper.makeMockServerPlayerInLevel();
         ServerPlayer other = helper.makeMockServerPlayerInLevel();
         QIOFrequency frequency = createFrequency(helper, POS.west(3), owner, uniqueFrequency(), SecurityMode.PRIVATE);
-        frequency.massInsert(new ItemStack(Items.DIAMOND), 5, Action.EXECUTE);
+        GameTestHelpersMekanism.qioInsert(frequency, new ItemStack(Items.DIAMOND), 5);
         PartPos pos = placeInterface(helper, POS, Direction.UP);
         ContainerPartInterfaceQIO containerOwner = openContainer(helper, pos, owner);
         ContainerPartInterfaceQIO containerOther = openContainer(helper, pos, other);
         Tag selection = ContainerPartInterfaceQIO.createFrequencyList(owner.getUUID()).stream()
-                .filter(tag -> ((CompoundTag) tag).getString("name").equals(frequency.getName()))
+                .filter(tag -> ((CompoundTag) tag).getStringOr("name", "").equals(frequency.getName()))
                 .findFirst().orElseThrow();
 
         // Selections from the client are validated by the server
@@ -474,7 +487,7 @@ public class GameTestsQIOInterface {
                 .thenSucceed();
     }
 
-    @GameTest(template = TEMPLATE_EMPTY, templateNamespace = Reference.MOD_ID, timeoutTicks = TIMEOUT)
+    @GameTest(template = TEMPLATE_EMPTY, timeoutTicks = TIMEOUT)
     public void testQIOInterfaceFrequencyList(GameTestHelper helper) {
         ServerPlayer owner = helper.makeMockServerPlayerInLevel();
         ServerPlayer other = helper.makeMockServerPlayerInLevel();
@@ -523,7 +536,7 @@ public class GameTestsQIOInterface {
 
     private static boolean listContains(ListTag list, String name) {
         for (Tag tag : list) {
-            if (((CompoundTag) tag).getString("name").equals(name)) {
+            if (((CompoundTag) tag).getStringOr("name", "").equals(name)) {
                 return true;
             }
         }

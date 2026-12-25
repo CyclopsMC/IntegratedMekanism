@@ -4,14 +4,17 @@ import com.google.common.collect.Lists;
 import mekanism.api.security.SecurityMode;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.player.Inventory;
 import org.cyclops.cyclopscore.client.gui.component.WidgetScrollBar;
@@ -21,7 +24,6 @@ import org.cyclops.cyclopscore.client.gui.component.input.WidgetTextFieldExtende
 import org.cyclops.cyclopscore.client.gui.container.ContainerScreenExtended;
 import org.cyclops.cyclopscore.helper.ValueNotifierHelpers;
 import org.cyclops.integratedmekanism.Reference;
-import org.lwjgl.glfw.GLFW;
 
 import javax.annotation.Nullable;
 import java.util.List;
@@ -42,8 +44,8 @@ public class ContainerScreenPartInterfaceQIO extends ContainerScreenExtended<Con
     private static final int VISIBLE_ROWS = 9;
     private static final int DETAILS_Y = 162;
     private static final int FIELDS_Y = 186;
-    private static final int COLOR_TEXT = 0x404040;
-    private static final int COLOR_ROW_TEXT = 0xE0E0E0;
+    private static final int COLOR_TEXT = 0xFF404040;
+    private static final int COLOR_ROW_TEXT = 0xFFE0E0E0;
     private static final int COLOR_ROW_HOVER = 0x30FFFFFF;
     private static final int COLOR_ROW_LINKED = 0x6036D6BE;
     private static final int COLOR_ROW_LINKED_BORDER = 0xFF4FFFE1;
@@ -55,7 +57,7 @@ public class ContainerScreenPartInterfaceQIO extends ContainerScreenExtended<Con
     private final List<FrequencyEntry> filteredEntries = Lists.newArrayList();
     @Nullable
     private QIOFrequencyLink link = null;
-    private MutableComponent statusMessage = Component.empty();
+    private Component statusMessage = Component.empty();
     private QIOLinkStatus status = QIOLinkStatus.UNLINKED;
     private int firstRow = 0;
 
@@ -70,8 +72,8 @@ public class ContainerScreenPartInterfaceQIO extends ContainerScreenExtended<Con
     }
 
     @Override
-    protected ResourceLocation constructGuiTexture() {
-        return ResourceLocation.fromNamespaceAndPath(Reference.MOD_ID, "textures/gui/part_interface_qio.png");
+    protected Identifier constructGuiTexture() {
+        return Identifier.fromNamespaceAndPath(Reference.MOD_ID, "textures/gui/part_interface_qio.png");
     }
 
     @Override
@@ -91,7 +93,7 @@ public class ContainerScreenPartInterfaceQIO extends ContainerScreenExtended<Con
         fieldSearch = new WidgetTextFieldExtended(font, leftPos + LIST_X - 1, topPos + 33, LIST_WIDTH + 16, 11,
                 Component.translatable("gui.cyclopscore.search"));
         fieldSearch.setMaxLength(64);
-        fieldSearch.setTextColor(0xFFFFFF);
+        fieldSearch.setTextColor(0xFFFFFFFF);
         fieldSearch.setHint(Component.translatable("gui.integratedmekanism.interface_qio.search").withStyle(ChatFormatting.DARK_GRAY));
         fieldSearch.setResponder(value -> updateFilter());
         addRenderableWidget(fieldSearch);
@@ -117,7 +119,7 @@ public class ContainerScreenPartInterfaceQIO extends ContainerScreenExtended<Con
         WidgetNumberField field = new WidgetNumberField(font, x, topPos + FIELDS_Y, 46, 14, true, name, true);
         field.setPositiveOnly(false);
         field.setMaxLength(9);
-        field.setTextColor(0xFFFFFF);
+        field.setTextColor(0xFFFFFFFF);
         field.setCanLoseFocus(true);
         addRenderableWidget(field);
         return field;
@@ -131,9 +133,7 @@ public class ContainerScreenPartInterfaceQIO extends ContainerScreenExtended<Con
             entries.clear();
             Tag listTag = ValueNotifierHelpers.getValueNbt(menu, valueId);
             if (listTag instanceof CompoundTag compoundTag) {
-                for (Tag entryTag : compoundTag.getList("list", Tag.TAG_COMPOUND)) {
-                    entries.add(FrequencyEntry.fromNbt((CompoundTag) entryTag));
-                }
+                compoundTag.getListOrEmpty("list").compoundStream().forEach(entryTag -> entries.add(FrequencyEntry.fromNbt(entryTag)));
             }
             if (fieldSearch != null) {
                 updateFilter();
@@ -185,17 +185,19 @@ public class ContainerScreenPartInterfaceQIO extends ContainerScreenExtended<Con
     }
 
     @Override
-    protected void renderBg(GuiGraphics guiGraphics, float partialTicks, int mouseX, int mouseY) {
-        super.renderBg(guiGraphics, partialTicks, mouseX, mouseY);
+    public void extractBackground(GuiGraphicsExtractor guiGraphics) {
+        super.extractBackground(guiGraphics);
+        int mouseX = guiGraphics.mouseX();
+        int mouseY = guiGraphics.mouseY();
 
         // Title and status
-        guiGraphics.drawString(font, title, leftPos + 8, topPos + 7, COLOR_TEXT, false);
+        guiGraphics.text(font, title, leftPos + 8, topPos + 7, COLOR_TEXT, false);
         int statusWidth = getBaseXSize() - 16;
         if (font.width(statusMessage) > statusWidth) {
             String truncated = font.plainSubstrByWidth(statusMessage.getString(), statusWidth - font.width("...")) + "...";
-            guiGraphics.drawString(font, Component.literal(truncated).withStyle(statusMessage.getStyle()), leftPos + 8, topPos + STATUS_Y, 0xFFFFFF, false);
+            guiGraphics.text(font, Component.literal(truncated).withStyle(statusMessage.getStyle()), leftPos + 8, topPos + STATUS_Y, 0xFFFFFFFF, false);
         } else {
-            guiGraphics.drawString(font, statusMessage, leftPos + 8, topPos + STATUS_Y, 0xFFFFFF, false);
+            guiGraphics.text(font, statusMessage, leftPos + 8, topPos + STATUS_Y, 0xFFFFFFFF, false);
         }
 
         // Frequency list
@@ -222,39 +224,41 @@ public class ContainerScreenPartInterfaceQIO extends ContainerScreenExtended<Con
             MutableComponent security = getSecurityComponent(entry.security());
             int securityWidth = font.width(security);
             String name = font.plainSubstrByWidth(entry.name(), LIST_WIDTH - 18 - securityWidth);
-            guiGraphics.drawString(font, name, listX + 12, y + 2, COLOR_ROW_TEXT, false);
-            guiGraphics.drawString(font, security, listX + LIST_WIDTH - 3 - securityWidth, y + 2, 0xFFFFFF, false);
+            guiGraphics.text(font, name, listX + 12, y + 2, COLOR_ROW_TEXT, false);
+            guiGraphics.text(font, security, listX + LIST_WIDTH - 3 - securityWidth, y + 2, 0xFFFFFFFF, false);
         }
         if (filteredEntries.isEmpty()) {
             Component empty = Component.translatable(entries.isEmpty()
                     ? "gui.integratedmekanism.interface_qio.none" : "gui.integratedmekanism.interface_qio.no_matches");
-            guiGraphics.drawCenteredString(font, empty, listX + LIST_WIDTH / 2, topPos + LIST_Y + 4, 0xA0A0A0);
+            guiGraphics.centeredText(font, empty, listX + LIST_WIDTH / 2, topPos + LIST_Y + 4, 0xFFA0A0A0);
         }
 
         // Details of the hovered or linked frequency
         FrequencyEntry details = hovered != null ? hovered : filteredEntries.stream().filter(this::isLinked).findFirst()
                 .orElseGet(() -> entries.stream().filter(this::isLinked).findFirst().orElse(null));
         if (details != null) {
-            guiGraphics.drawString(font, Component.translatable("gui.integratedmekanism.interface_qio.owner", details.ownerName()),
+            guiGraphics.text(font, Component.translatable("gui.integratedmekanism.interface_qio.owner", details.ownerName()),
                     leftPos + 8, topPos + DETAILS_Y, COLOR_TEXT, false);
-            guiGraphics.drawString(font, Component.translatable("gui.integratedmekanism.interface_qio.contents",
+            guiGraphics.text(font, Component.translatable("gui.integratedmekanism.interface_qio.contents",
                             String.format(Locale.ROOT, "%,d", details.items()), String.format(Locale.ROOT, "%,d", details.itemsMax()),
                             String.format(Locale.ROOT, "%,d", details.types()), String.format(Locale.ROOT, "%,d", details.typesMax())),
                     leftPos + 8, topPos + DETAILS_Y + 10, COLOR_TEXT, false);
         }
 
         // Settings
-        guiGraphics.drawString(font, Component.translatable("gui.integratedmekanism.interface_qio.priority"),
+        guiGraphics.text(font, Component.translatable("gui.integratedmekanism.interface_qio.priority"),
                 leftPos + 8, topPos + FIELDS_Y + 3, COLOR_TEXT, false);
-        guiGraphics.drawString(font, Component.translatable("gui.integratedmekanism.interface_qio.channel"),
+        guiGraphics.text(font, Component.translatable("gui.integratedmekanism.interface_qio.channel"),
                 leftPos + 108, topPos + FIELDS_Y + 3, COLOR_TEXT, false);
     }
 
     @Override
-    protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor guiGraphics) {
+        int mouseX = guiGraphics.mouseX();
+        int mouseY = guiGraphics.mouseY();
         // Labels are drawn in the background, so skip the default title rendering
         if (isHovering(8, STATUS_Y - 1, getBaseXSize() - 16, 10, mouseX, mouseY) && font.width(statusMessage) > getBaseXSize() - 16) {
-            guiGraphics.renderTooltip(font, font.split(statusMessage, 200), mouseX - leftPos, mouseY - topPos);
+            guiGraphics.setTooltipForNextFrame(font.split(statusMessage, 200), mouseX, mouseY);
         }
         FrequencyEntry hovered = getEntryAt(mouseX, mouseY);
         if (hovered != null) {
@@ -265,7 +269,7 @@ public class ContainerScreenPartInterfaceQIO extends ContainerScreenExtended<Con
             lines.add(Component.translatable(isLinked(hovered)
                     ? "gui.integratedmekanism.interface_qio.relink" : "gui.integratedmekanism.interface_qio.link")
                     .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
-            guiGraphics.renderComponentTooltip(font, lines, mouseX - leftPos, mouseY - topPos);
+            guiGraphics.setComponentTooltipForNextFrame(font, lines, mouseX, mouseY);
         }
     }
 
@@ -278,20 +282,20 @@ public class ContainerScreenPartInterfaceQIO extends ContainerScreenExtended<Con
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int mouseButton) {
-        FrequencyEntry entry = getEntryAt(mouseX, mouseY);
-        if (entry != null && mouseButton == 0) {
+    public boolean mouseClicked(MouseButtonEvent evt, boolean isDoubleClick) {
+        FrequencyEntry entry = getEntryAt(evt.x(), evt.y());
+        if (entry != null && evt.isLeftMouse()) {
             CompoundTag selection = new CompoundTag();
             selection.putString("name", entry.name());
             selection.putInt("security", entry.security().ordinal());
-            selection.putUUID("owner", entry.owner());
+            selection.store("owner", UUIDUtil.CODEC, entry.owner());
             ValueNotifierHelpers.setValue(getMenu(), getMenu().getSelectValueId(), selection);
             playClickSound();
             return true;
         }
         boolean wasPriorityFocused = fieldPriority.isFocused();
         boolean wasChannelFocused = fieldChannel.isFocused();
-        boolean result = super.mouseClicked(mouseX, mouseY, mouseButton);
+        boolean result = super.mouseClicked(evt, isDoubleClick);
         if ((wasPriorityFocused && !fieldPriority.isFocused()) || (wasChannelFocused && !fieldChannel.isFocused())) {
             saveSettings();
         }
@@ -299,7 +303,7 @@ public class ContainerScreenPartInterfaceQIO extends ContainerScreenExtended<Con
     }
 
     protected void playClickSound() {
-        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
     }
 
     @Override
@@ -313,20 +317,20 @@ public class ContainerScreenPartInterfaceQIO extends ContainerScreenExtended<Con
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+    public boolean keyPressed(KeyEvent evt) {
         EditBox focusedField = getFocusedField();
-        if (focusedField != null && keyCode != GLFW.GLFW_KEY_ESCAPE) {
-            if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
+        if (focusedField != null && !evt.isEscape()) {
+            if (evt.isConfirmation()) {
                 saveSettings();
                 focusedField.setFocused(false);
                 setFocused(null);
                 return true;
             }
             // Don't let typing in a field trigger key bindings, such as closing the gui
-            focusedField.keyPressed(keyCode, scanCode, modifiers);
+            focusedField.keyPressed(evt);
             return true;
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(evt);
     }
 
     @Nullable
@@ -360,15 +364,15 @@ public class ContainerScreenPartInterfaceQIO extends ContainerScreenExtended<Con
                                         long items, long itemsMax, int types, int typesMax) {
         public static FrequencyEntry fromNbt(CompoundTag tag) {
             return new FrequencyEntry(
-                    tag.getString("name"),
-                    SecurityMode.BY_ID.apply(tag.getInt("security")),
-                    tag.getUUID("owner"),
-                    tag.getString("ownerName"),
-                    tag.getInt("color"),
-                    tag.getLong("items"),
-                    tag.getLong("itemsMax"),
-                    tag.getInt("types"),
-                    tag.getInt("typesMax")
+                    tag.getStringOr("name", ""),
+                    SecurityMode.BY_ID.apply(tag.getIntOr("security", 0)),
+                    tag.read("owner", UUIDUtil.CODEC).orElse(null),
+                    tag.getStringOr("ownerName", ""),
+                    tag.getIntOr("color", 0),
+                    tag.getLongOr("items", 0),
+                    tag.getLongOr("itemsMax", 0),
+                    tag.getIntOr("types", 0),
+                    tag.getIntOr("typesMax", 0)
             );
         }
     }

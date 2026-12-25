@@ -1,8 +1,10 @@
 package org.cyclops.integratedmekanism.part.aspect;
 
+import org.cyclops.integratedmekanism.core.ChemicalHelpers;
 import com.google.common.collect.ImmutableList;
 import mekanism.api.chemical.ChemicalStack;
-import mekanism.api.chemical.IChemicalHandler;
+import mekanism.api.chemical.ChemicalResource;
+import net.neoforged.neoforge.transfer.ResourceHandler;
 import mekanism.common.capabilities.Capabilities;
 import mekanism.common.lib.multiblock.IMultiblock;
 import mekanism.generators.common.content.fission.FissionReactorMultiblockData;
@@ -21,7 +23,7 @@ import org.cyclops.integrateddynamics.core.part.aspect.property.AspectProperties
 import org.cyclops.integrateddynamics.core.part.aspect.property.AspectPropertyTypeInstance;
 import org.cyclops.integrateddynamics.part.aspect.read.AspectReadBuilders;
 import org.cyclops.integratedmekanism.Reference;
-import org.cyclops.integratedmekanism.core.EmptyChemicalHandler;
+import net.neoforged.neoforge.transfer.EmptyResourceHandler;
 import org.cyclops.integratedmekanism.part.aspect.listproxy.ValueTypeListProxyPositionedChemicalTankCapacities;
 import org.cyclops.integratedmekanism.part.aspect.listproxy.ValueTypeListProxyPositionedChemicalTankChemicalStacks;
 import org.cyclops.integratedmekanism.value.MekanismValueTypes;
@@ -61,24 +63,24 @@ public class MekanismAspectReadBuilders {
             PROPERTIES.setValue(PROP_TANKID, ValueTypeInteger.ValueInteger.of(0)); // Not required in this case, but we do this here just as an example on how to set default values.
         }
 
-        public static final IAspectValuePropagator<Pair<PartTarget, IAspectProperties>, IChemicalHandler> PROP_GET = input -> {
+        public static final IAspectValuePropagator<Pair<PartTarget, IAspectProperties>, ResourceHandler<ChemicalResource>> PROP_GET = input -> {
             PartPos target = input.getLeft().getTarget();
             return IModHelpersNeoForge.get().getCapabilityHelpers().getCapability(target.getPos(), target.getSide(), Capabilities.CHEMICAL.block())
-                    .orElse(EmptyChemicalHandler.INSTANCE);
+                    .orElse(EmptyResourceHandler.instance());
         };
-        public static final IAspectValuePropagator<Pair<PartTarget, IAspectProperties>, Pair<IChemicalHandler, Integer>> PROP_GET_ACTIVATABLE = input -> {
+        public static final IAspectValuePropagator<Pair<PartTarget, IAspectProperties>, Pair<ResourceHandler<ChemicalResource>, Integer>> PROP_GET_ACTIVATABLE = input -> {
             PartPos target = input.getLeft().getTarget();
-            IChemicalHandler chemicalHandler = IModHelpersNeoForge.get().getCapabilityHelpers().getCapability(target.getPos(), target.getSide(), Capabilities.CHEMICAL.block()).orElse(null);
+            ResourceHandler<ChemicalResource> chemicalHandler = IModHelpersNeoForge.get().getCapabilityHelpers().getCapability(target.getPos(), target.getSide(), Capabilities.CHEMICAL.block()).orElse(null);
             if(chemicalHandler != null) {
                 int i = input.getRight().getValue(PROP_TANKID).getRawValue();
-                if(i < chemicalHandler.getChemicalTanks()) {
+                if(i < chemicalHandler.size()) {
                     return Pair.of(chemicalHandler, i);
                 }
             }
             return null;
         };
-        public static final IAspectValuePropagator<Pair<IChemicalHandler, Integer>, ChemicalStack>
-                PROP_GET_CHEMICALSTACK = tankInfo -> tankInfo != null ? tankInfo.getLeft().getChemicalInTank(tankInfo.getRight()) : ChemicalStack.EMPTY;
+        public static final IAspectValuePropagator<Pair<ResourceHandler<ChemicalResource>, Integer>, ChemicalStack>
+                PROP_GET_CHEMICALSTACK = tankInfo -> tankInfo != null ? ChemicalHelpers.getStack(tankInfo.getLeft(), tankInfo.getRight()) : ChemicalStack.EMPTY;
 
         public static final IAspectValuePropagator<Pair<PartTarget, IAspectProperties>, ValueTypeList.ValueList>
                 PROP_GET_LIST_CHEMICALSTACKS = input -> ValueTypeList.ValueList.ofFactory(new ValueTypeListProxyPositionedChemicalTankChemicalStacks(
@@ -89,15 +91,15 @@ public class MekanismAspectReadBuilders {
                 input.getLeft().getTarget().getPos(), input.getLeft().getTarget().getSide()
         ));
 
-        public static final AspectBuilder<ValueTypeBoolean.ValueBoolean, ValueTypeBoolean, IChemicalHandler>
+        public static final AspectBuilder<ValueTypeBoolean.ValueBoolean, ValueTypeBoolean, ResourceHandler<ChemicalResource>>
                 BUILDER_BOOLEAN = AspectReadBuilders.BUILDER_BOOLEAN.byMod(Reference.MOD_ID).handle(PROP_GET, "chemical");
-        public static final AspectBuilder<ValueTypeInteger.ValueInteger, ValueTypeInteger, IChemicalHandler>
+        public static final AspectBuilder<ValueTypeInteger.ValueInteger, ValueTypeInteger, ResourceHandler<ChemicalResource>>
                 BUILDER_INTEGER = AspectReadBuilders.BUILDER_INTEGER.byMod(Reference.MOD_ID).handle(PROP_GET, "chemical");
-        public static final AspectBuilder<ValueTypeLong.ValueLong, ValueTypeLong, IChemicalHandler>
+        public static final AspectBuilder<ValueTypeLong.ValueLong, ValueTypeLong, ResourceHandler<ChemicalResource>>
                 BUILDER_LONG = AspectReadBuilders.BUILDER_LONG.byMod(Reference.MOD_ID).handle(PROP_GET, "chemical");
-        public static final AspectBuilder<ValueTypeLong.ValueLong, ValueTypeLong, Pair<IChemicalHandler, Integer>>
+        public static final AspectBuilder<ValueTypeLong.ValueLong, ValueTypeLong, Pair<ResourceHandler<ChemicalResource>, Integer>>
                 BUILDER_LONG_ACTIVATABLE = AspectReadBuilders.BUILDER_LONG.byMod(Reference.MOD_ID).handle(PROP_GET_ACTIVATABLE, "chemical").withProperties(PROPERTIES);
-        public static final AspectBuilder<ValueTypeDouble.ValueDouble, ValueTypeDouble, Pair<IChemicalHandler, Integer>>
+        public static final AspectBuilder<ValueTypeDouble.ValueDouble, ValueTypeDouble, Pair<ResourceHandler<ChemicalResource>, Integer>>
                 BUILDER_DOUBLE_ACTIVATABLE = AspectReadBuilders.BUILDER_DOUBLE.byMod(Reference.MOD_ID).handle(PROP_GET_ACTIVATABLE, "chemical").withProperties(PROPERTIES);
 
     }

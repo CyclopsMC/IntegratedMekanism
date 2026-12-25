@@ -12,15 +12,9 @@
     "CBC"
   ],
   "key": {
-    "C": {
-      "item": "integrateddynamics:crystalized_menril_chunk"
-    },
-    "B": {
-      "item": "integrateddynamics:crystalized_menril_block"
-    },
-    "X": {
-      "tag": "c:ingots/osmium"
-    }
+    "C": "integrateddynamics:crystalized_menril_chunk",
+    "B": "integrateddynamics:crystalized_menril_block",
+    "X": "#c:ingots/osmium"
   },
   "result": {
     "id": "integratedmekanism:chemical_battery"

@@ -1,7 +1,7 @@
 package org.cyclops.integratedmekanism.modcompat.integratedtunnels.part;
 
 import com.google.common.collect.Lists;
-import org.cyclops.cyclopscore.init.ModBase;
+import org.cyclops.cyclopscore.init.ModBaseNeoForge;
 import org.cyclops.integrateddynamics.api.part.aspect.IAspect;
 import org.cyclops.integrateddynamics.core.part.aspect.AspectRegistry;
 import org.cyclops.integrateddynamics.part.aspect.Aspects;
@@ -27,7 +27,7 @@ public class PartTypeImporterChemical extends PartTypeTunnelAspects<PartTypeImpo
     }
 
     @Override
-    public ModBase getMod() {
+    public ModBaseNeoForge<?> getMod() {
         return IntegratedMekanism._instance;
     }
 

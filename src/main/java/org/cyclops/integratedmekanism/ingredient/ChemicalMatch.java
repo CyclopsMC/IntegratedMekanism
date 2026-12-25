@@ -34,7 +34,7 @@ public final class ChemicalMatch {
         return a == b || a.isEmpty() && b.isEmpty() ||
                 (!a.isEmpty() && !b.isEmpty()
                         && (!fluid || a.getChemical() == b.getChemical())
-                        && (!amount || a.getAmount() == b.getAmount()));
+                        && (!amount || a.amount() == b.amount()));
     }
 
 }

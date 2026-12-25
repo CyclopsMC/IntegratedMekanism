@@ -3,12 +3,10 @@ package org.cyclops.integratedmekanism.network.packet;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import org.apache.commons.lang3.tuple.Pair;
 import org.cyclops.cyclopscore.network.CodecField;
 import org.cyclops.cyclopscore.network.PacketCodec;
@@ -24,7 +22,7 @@ import org.cyclops.integratedmekanism.logicprogrammer.ValueTypeRecipeChemicalLPE
  */
 public class LogicProgrammerValueTypeRecipeChemicalValueChangedPacket extends PacketCodec<LogicProgrammerValueTypeRecipeChemicalValueChangedPacket> {
 
-    public static final CustomPacketPayload.Type<LogicProgrammerValueTypeRecipeChemicalValueChangedPacket> ID = new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(Reference.MOD_ID, "lp_valuetype_recipe_chemical_value_changed"));
+    public static final CustomPacketPayload.Type<LogicProgrammerValueTypeRecipeChemicalValueChangedPacket> ID = new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(Reference.MOD_ID, "lp_valuetype_recipe_chemical_value_changed"));
     public static final StreamCodec<RegistryFriendlyByteBuf, LogicProgrammerValueTypeRecipeChemicalValueChangedPacket> CODEC = getCodec(LogicProgrammerValueTypeRecipeChemicalValueChangedPacket::new);
 
     @CodecField
@@ -51,7 +49,6 @@ public class LogicProgrammerValueTypeRecipeChemicalValueChangedPacket extends Pa
     }
 
     @Override
-    @OnlyIn(Dist.CLIENT)
     public void actionClient(Level world, Player player) {
 
     }

@@ -1,10 +1,11 @@
 package org.cyclops.integratedmekanism.modcompat.integratedtunnels.part;
 
-import mekanism.api.chemical.IChemicalHandler;
+import mekanism.api.chemical.ChemicalResource;
+import net.neoforged.neoforge.transfer.ResourceHandler;
 import mekanism.common.capabilities.Capabilities;
 import net.minecraft.core.Direction;
 import net.neoforged.neoforge.capabilities.BlockCapability;
-import org.cyclops.cyclopscore.init.ModBase;
+import org.cyclops.cyclopscore.init.ModBaseNeoForge;
 import org.cyclops.integrateddynamics.api.network.INetwork;
 import org.cyclops.integrateddynamics.api.network.IPartNetwork;
 import org.cyclops.integrateddynamics.api.network.NetworkCapability;
@@ -21,14 +22,14 @@ import java.util.Optional;
  * Interface for chemical handlers.
  * @author rubensworks
  */
-public class PartTypeInterfaceChemical extends PartTypeInterfacePositionedAddon<IChemicalNetwork, IChemicalHandler, PartTypeInterfaceChemical, PartTypeInterfaceChemical.State> {
+public class PartTypeInterfaceChemical extends PartTypeInterfacePositionedAddon<IChemicalNetwork, ResourceHandler<ChemicalResource>, PartTypeInterfaceChemical, PartTypeInterfaceChemical.State> {
 
     public PartTypeInterfaceChemical(String name) {
         super(name);
     }
 
     @Override
-    public ModBase getMod() {
+    public ModBaseNeoForge<?> getMod() {
         return IntegratedMekanism._instance;
     }
 
@@ -38,12 +39,12 @@ public class PartTypeInterfaceChemical extends PartTypeInterfacePositionedAddon<
     }
 
     @Override
-    public PartCapability<IChemicalHandler> getPartCapability() {
+    public PartCapability<ResourceHandler<ChemicalResource>> getPartCapability() {
         return org.cyclops.integratedmekanism.Capabilities.ChemicalHandler.PART;
     }
 
     @Override
-    public BlockCapability<IChemicalHandler, Direction> getBlockCapability() {
+    public BlockCapability<ResourceHandler<ChemicalResource>, Direction> getBlockCapability() {
         return Capabilities.CHEMICAL.block();
     }
 
@@ -57,15 +58,15 @@ public class PartTypeInterfaceChemical extends PartTypeInterfacePositionedAddon<
         return GeneralConfig.interfaceChemicalBaseConsumption;
     }
 
-    public static class State extends PartTypeInterfacePositionedAddon.State<IChemicalNetwork, IChemicalHandler, PartTypeInterfaceChemical, PartTypeInterfaceChemical.State> {
+    public static class State extends PartTypeInterfacePositionedAddon.State<IChemicalNetwork, ResourceHandler<ChemicalResource>, PartTypeInterfaceChemical, PartTypeInterfaceChemical.State> {
 
         @Override
-        public PartCapability<IChemicalHandler> getTargetCapability() {
+        public PartCapability<ResourceHandler<ChemicalResource>> getTargetCapability() {
             return org.cyclops.integratedmekanism.Capabilities.ChemicalHandler.PART;
         }
 
         @Override
-        public IChemicalHandler getCapabilityInstance() {
+        public ResourceHandler<ChemicalResource> getCapabilityInstance() {
             return new ChemicalHandlerPartState(this);
         }
 

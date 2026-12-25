@@ -1,21 +1,22 @@
 package org.cyclops.integratedmekanism.logicprogrammer;
 
+import org.cyclops.cyclopscore.helper.IModHelpers;
+import org.cyclops.cyclopscore.helper.IModHelpersNeoForge;
+import org.cyclops.integratedmekanism.core.ChemicalHelpers;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import mekanism.api.chemical.ChemicalStack;
-import net.minecraft.ResourceLocationException;
+import net.minecraft.IdentifierException;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.fluids.FluidStack;
 import org.apache.commons.lang3.tuple.Pair;
 import org.cyclops.commoncapabilities.api.capability.fluidhandler.FluidMatch;
@@ -26,9 +27,6 @@ import org.cyclops.commoncapabilities.api.capability.recipehandler.RecipeDefinit
 import org.cyclops.commoncapabilities.api.ingredient.IngredientComponent;
 import org.cyclops.commoncapabilities.api.ingredient.MixedIngredients;
 import org.cyclops.commoncapabilities.api.ingredient.PrototypedIngredient;
-import org.cyclops.cyclopscore.helper.FluidHelpers;
-import org.cyclops.cyclopscore.helper.L10NHelpers;
-import org.cyclops.cyclopscore.helper.MinecraftHelpers;
 import org.cyclops.cyclopscore.inventory.slot.SlotExtended;
 import org.cyclops.integrateddynamics.IntegratedDynamics;
 import org.cyclops.integrateddynamics.RegistryEntries;
@@ -51,7 +49,6 @@ import org.cyclops.integrateddynamics.core.helper.L10NValues;
 import org.cyclops.integrateddynamics.core.ingredient.ItemMatchProperties;
 import org.cyclops.integrateddynamics.core.logicprogrammer.ValueTypeLPElementBase;
 import org.cyclops.integrateddynamics.core.logicprogrammer.ValueTypeRecipeLPElement;
-import org.cyclops.integrateddynamics.core.logicprogrammer.ValueTypeStringLPElementRenderPattern;
 import org.cyclops.integrateddynamics.inventory.container.ContainerLogicProgrammerBase;
 import org.cyclops.integratedmekanism.IntegratedMekanism;
 import org.cyclops.integratedmekanism.core.CapabilityHelpers;
@@ -64,6 +61,7 @@ import javax.annotation.Nullable;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -73,7 +71,7 @@ import java.util.stream.Stream;
  * Element for chemical recipes.
  * @author rubensworks
  */
-public class ValueTypeRecipeChemicalLPElement implements IValueTypeLogicProgrammerElement<ISubGuiBox, ContainerScreenLogicProgrammerBase, ContainerLogicProgrammerBase> {
+public class ValueTypeRecipeChemicalLPElement implements IValueTypeLogicProgrammerElement<ISubGuiBox, ContainerScreenLogicProgrammerBase, ContainerLogicProgrammerBase, ValueTypeRecipeChemicalLPElementClient> {
 
     public static final int SLOT_OFFSET = 4;
     public static final int SLOTS_PER_TYPE = 2;
@@ -96,8 +94,7 @@ public class ValueTypeRecipeChemicalLPElement implements IValueTypeLogicProgramm
             Pair.of(98, 72),
     }, null);
 
-    @OnlyIn(Dist.CLIENT)
-    public ValueTypeRecipeChemicalLPElementMasterSubGui lastGui;
+    private ValueTypeRecipeChemicalLPElementClient client;
 
     private List<ItemMatchProperties> inputStacks;
     private List<Pair<ItemStack, String>> inputFluids;
@@ -108,6 +105,14 @@ public class ValueTypeRecipeChemicalLPElement implements IValueTypeLogicProgramm
 
     public ValueTypeRecipeChemicalLPElement() {
         this.activate(); // To construct lists.
+        if (IModHelpers.get().getMinecraftHelpers().isClientSide()) {
+            this.client = new ValueTypeRecipeChemicalLPElementClient(this);
+        }
+    }
+
+    @Override
+    public ValueTypeRecipeChemicalLPElementClient getClient() {
+        return this.client;
     }
 
     public List<ItemMatchProperties> getInputStacks() {
@@ -136,18 +141,18 @@ public class ValueTypeRecipeChemicalLPElement implements IValueTypeLogicProgramm
 
     @Nullable
     @Override
-    public <G2 extends Screen, C2 extends AbstractContainerMenu> IGuiInputElementValueType<?, G2, C2> createInnerGuiElement() {
+    public <G2 extends Screen, C2 extends AbstractContainerMenu> IGuiInputElementValueType<?, G2, C2, ?> createInnerGuiElement() {
         return null;
     }
 
     @Nullable
-    public IGuiInputElementValueType<?, ContainerScreenLogicProgrammerBase, ContainerLogicProgrammerBase> getInnerGuiElement() {
+    public IGuiInputElementValueType<?, ContainerScreenLogicProgrammerBase, ContainerLogicProgrammerBase, ?> getInnerGuiElement() {
         return null;
     }
 
     @Override
-    public void loadTooltip(List<Component> lines) {
-        getValueType().loadTooltip(lines, true, null);
+    public void loadTooltip(Consumer<Component> tooltipAdder) {
+        getValueType().loadTooltip(tooltipAdder, true, null);
     }
 
     @Override
@@ -193,8 +198,8 @@ public class ValueTypeRecipeChemicalLPElement implements IValueTypeLogicProgramm
             ItemStack itemStackOld = inputStacks.get(slotId).getItemStack();
             if (itemStackOld.getItem() != itemStack.getItem()) {
                 inputStacks.set(slotId, new ItemMatchProperties(itemStack.copy()));
-                if (MinecraftHelpers.isClientSideThread()) {
-                    refreshPropertiesGui(slotId);
+                if (IModHelpers.get().getMinecraftHelpers().isClientSideThread()) {
+                    getClient().refreshPropertiesGui(slotId);
                 }
             }
         }
@@ -202,7 +207,7 @@ public class ValueTypeRecipeChemicalLPElement implements IValueTypeLogicProgramm
             int index = slotId - ValueTypeRecipeChemicalLPElement.SLOTS_PER_TYPE;
             String amountString = inputFluids.get(index).getRight();
             if (amountString.equalsIgnoreCase("0")) {
-                int amount = FluidHelpers.getAmount(Helpers.getFluidStack(inputFluids.get(index).getLeft()));
+                int amount = IModHelpersNeoForge.get().getFluidHelpers().getAmount(Helpers.getFluidStack(inputFluids.get(index).getLeft()));
                 amountString = Integer.toString(amount);
             }
             inputFluids.set(index, Pair.of(itemStack.copy(), amountString));
@@ -227,7 +232,7 @@ public class ValueTypeRecipeChemicalLPElement implements IValueTypeLogicProgramm
             int index = slotId - ValueTypeRecipeChemicalLPElement.SLOTS_PER_TYPE * 4;
             String amountString = outputFluids.get(index).getRight();
             if (amountString.equalsIgnoreCase("0")) {
-                int amount = FluidHelpers.getAmount(Helpers.getFluidStack(outputFluids.get(index).getLeft()));
+                int amount = IModHelpersNeoForge.get().getFluidHelpers().getAmount(Helpers.getFluidStack(outputFluids.get(index).getLeft()));
                 amountString = Integer.toString(amount);
             }
             outputFluids.set(index, Pair.of(itemStack.copy(), amountString));
@@ -244,18 +249,18 @@ public class ValueTypeRecipeChemicalLPElement implements IValueTypeLogicProgramm
             refreshAmountBoxes = true;
         }
 
-        if (refreshAmountBoxes && MinecraftHelpers.isClientSideThread() && lastGui != null) {
-            refreshAmountBoxes();
+        if (refreshAmountBoxes && IModHelpers.get().getMinecraftHelpers().isClientSideThread()) {
+            getClient().refreshAmountBoxes();
         }
     }
 
     protected static ChemicalStack getChemical(ItemStack itemStack) {
         return CapabilityHelpers.getChemicalHandler(itemStack)
                 .map(handler -> {
-                    int tanks = handler.getChemicalTanks();
+                    int tanks = handler.size();
                     for (int i = 0; i < tanks; i++) {
-                        if (!handler.getChemicalInTank(i).isEmpty()) {
-                            return handler.getChemicalInTank(i);
+                        if (!handler.getResource(i).isEmpty()) {
+                            return ChemicalHelpers.getStack(handler, i);
                         }
                     }
                     return ChemicalStack.EMPTY;
@@ -264,26 +269,7 @@ public class ValueTypeRecipeChemicalLPElement implements IValueTypeLogicProgramm
     }
 
     protected static int getChemicalAmount(ItemStack itemStack) {
-        return (int) getChemical(itemStack).getAmount();
-    }
-
-    @OnlyIn(Dist.CLIENT)
-    protected void refreshPropertiesGui(int slot) {
-        if (this.lastGui != null && this.lastGui.isPropertySubGuiActive(slot)) {
-            this.lastGui.propertiesSubGuis.get(slot).loadStateToGui();
-        }
-    }
-
-    @OnlyIn(Dist.CLIENT)
-    protected void refreshAmountBoxes() {
-        if (this.lastGui != null && !this.lastGui.subGuiRecipe.getInputFluidAmounts() .isEmpty()) {
-            for (int i = 0; i < ValueTypeRecipeChemicalLPElement.SLOTS_PER_TYPE; i++) {
-                this.lastGui.subGuiRecipe.getInputFluidAmounts().get(i).setValue(inputFluids.get(i).getRight());
-                this.lastGui.subGuiRecipe.getInputChemicalAmounts().get(i).setValue(inputChemicals.get(i).getRight());
-                this.lastGui.subGuiRecipe.getOutputFluidAmounts().get(i).setValue(outputFluids.get(i).getRight());
-                this.lastGui.subGuiRecipe.getOutputChemicalAmounts().get(i).setValue(outputChemicals.get(i).getRight());
-            }
-        }
+        return (int) getChemical(itemStack).amount();
     }
 
     public void sendSlotPropertiesToServer(int slotId, ItemMatchProperties props) {
@@ -336,7 +322,7 @@ public class ValueTypeRecipeChemicalLPElement implements IValueTypeLogicProgramm
                 input = fluidInputs.get(i);
             }
             ItemStack stack = input.isEmpty() ? ItemStack.EMPTY : ValueTypeRecipeLPElement.getFluidBucket(input);
-            String amount = String.valueOf(FluidHelpers.getAmount(input));
+            String amount = String.valueOf(IModHelpersNeoForge.get().getFluidHelpers().getAmount(input));
             putStackInContainer(container, slot, stack);
             inputFluids.set(i, Pair.of(stack, amount));
             slot++;
@@ -349,7 +335,7 @@ public class ValueTypeRecipeChemicalLPElement implements IValueTypeLogicProgramm
                 input = chemicalInputs.get(i);
             }
             ItemStack stack = input.isEmpty() ? ItemStack.EMPTY : ValueObjectTypeChemicalStack.valueToItemStack(input);
-            String amount = String.valueOf(input.getAmount());
+            String amount = String.valueOf(input.amount());
             putStackInContainer(container, slot, stack);
             inputChemicals.set(i, Pair.of(stack, amount));
             slot++;
@@ -372,7 +358,7 @@ public class ValueTypeRecipeChemicalLPElement implements IValueTypeLogicProgramm
                 output = fluidOutputs.get(i);
             }
             ItemStack stack = output.isEmpty() ? ItemStack.EMPTY : ValueTypeRecipeLPElement.getFluidBucket(output);
-            String amount = String.valueOf(FluidHelpers.getAmount(output));
+            String amount = String.valueOf(IModHelpersNeoForge.get().getFluidHelpers().getAmount(output));
             putStackInContainer(container, slot, stack);
             outputFluids.set(i, Pair.of(stack, amount));
             slot++;
@@ -385,14 +371,14 @@ public class ValueTypeRecipeChemicalLPElement implements IValueTypeLogicProgramm
                 output = chemicalOutputs.get(i);
             }
             ItemStack stack = output.isEmpty() ? ItemStack.EMPTY : ValueObjectTypeChemicalStack.valueToItemStack(output);
-            String amount = String.valueOf(output.getAmount());
+            String amount = String.valueOf(output.amount());
             putStackInContainer(container, slot, stack);
             outputChemicals.set(i, Pair.of(stack, amount));
             slot++;
         }
 
-        if (MinecraftHelpers.isClientSideThread()) {
-            refreshAmountBoxes();
+        if (IModHelpers.get().getMinecraftHelpers().isClientSideThread()) {
+            getClient().refreshAmountBoxes();
         }
     }
 
@@ -524,8 +510,8 @@ public class ValueTypeRecipeChemicalLPElement implements IValueTypeLogicProgramm
         for (ItemMatchProperties inputStack : inputStacks) {
             if (inputStack.getItemTag() != null) {
                 try {
-                    ResourceLocation.parse(inputStack.getItemTag());
-                } catch (ResourceLocationException e) {
+                    Identifier.parse(inputStack.getItemTag());
+                } catch (IdentifierException e) {
                     return Component.translatable(L10NValues.VALUETYPE_ERROR_INVALIDINPUT, inputStack.getItemTag());
                 }
             }
@@ -540,7 +526,7 @@ public class ValueTypeRecipeChemicalLPElement implements IValueTypeLogicProgramm
 
     @Override
     public String getSymbol() {
-        return L10NHelpers.localize("gui.integratedmekanism.logicprogrammer.element.recipechemical.name");
+        return IModHelpers.get().getL10NHelpers().localize("gui.integratedmekanism.logicprogrammer.element.recipechemical.name");
     }
 
     @Override
@@ -549,21 +535,21 @@ public class ValueTypeRecipeChemicalLPElement implements IValueTypeLogicProgramm
     }
 
     @Override
-    public boolean slotClick(int slotId, Slot slot, int mouseButton, ClickType clickType, Player player) {
+    public boolean slotClick(int slotId, Slot slot, int mouseButton, ContainerInput clickType, Player player) {
         return ValueTypeRecipeLPElement.slotClickCommon(slotId, slot, mouseButton, clickType, player, getInputStacks(), SLOTS_PER_TYPE, (i) -> {
-            if (MinecraftHelpers.isClientSideThread()) {
-                lastGui.setPropertySubGui(i);
+            if (IModHelpers.get().getMinecraftHelpers().isClientSideThread()) {
+                getClient().setPropertySubGui(i);
             }
         }, (i) -> {
-            if (MinecraftHelpers.isClientSideThread()) {
-                this.refreshPropertiesGui(i);
+            if (IModHelpers.get().getMinecraftHelpers().isClientSideThread()) {
+                getClient().refreshPropertiesGui(i);
             }
         });
     }
 
     @Override
     public Slot createSlot(Container temporaryInputSlots, int slotId, int x, int y) {
-        SlotExtended slot = new SlotExtended(temporaryInputSlots, slotId, x, y) {
+        SlotExtended slot = new SlotExtended(temporaryInputSlots, slotId, x, y, Slot.Section.INPUT) {
             @Override
             public boolean mayPlace(ItemStack itemStack) {
                 return ValueTypeRecipeChemicalLPElement.this.isItemValidForSlot(slotId, itemStack);
@@ -571,7 +557,7 @@ public class ValueTypeRecipeChemicalLPElement implements IValueTypeLogicProgramm
 
             @Override
             public ItemStack getItem() {
-                if (MinecraftHelpers.isClientSideThread() && slotId < ValueTypeRecipeChemicalLPElement.SLOTS_PER_TYPE) {
+                if (IModHelpers.get().getMinecraftHelpers().isClientSideThread() && slotId < ValueTypeRecipeChemicalLPElement.SLOTS_PER_TYPE) {
                     return ValueTypeRecipeLPElement.getRotatingItemFromTag(getInputStacks().get(slotId))
                             .orElseGet(super::getItem);
                 }
@@ -691,23 +677,6 @@ public class ValueTypeRecipeChemicalLPElement implements IValueTypeLogicProgramm
     }
 
     @Override
-    @OnlyIn(Dist.CLIENT)
-    public boolean isFocused(ISubGuiBox subGui) {
-        if (subGui instanceof ValueTypeStringLPElementRenderPattern) {
-            return ((ValueTypeStringLPElementRenderPattern) subGui).getTextField().isFocused();
-        }
-        return false;
-    }
-
-    @Override
-    @OnlyIn(Dist.CLIENT)
-    public void setFocused(ISubGuiBox subGui, boolean focused) {
-        if (subGui instanceof ValueTypeStringLPElementRenderPattern) {
-            ((ValueTypeStringLPElementRenderPattern) subGui).getTextField().setFocused(focused);
-        }
-    }
-
-    @Override
     public IValueType<?> getValueType() {
         return ValueTypes.OBJECT_RECIPE;
     }
@@ -777,7 +746,7 @@ public class ValueTypeRecipeChemicalLPElement implements IValueTypeLogicProgramm
 
     private void loadInputChemicals(IRecipeDefinition recipe) {
         this.inputChemicals = loadFirstInputs(recipe, MekanismIngredientComponents.INGREDIENT_CHEMICALSTACK).stream()
-                .map(chemicalStack -> Pair.of(chemicalStack.isEmpty() ? ItemStack.EMPTY : ValueObjectTypeChemicalStack.valueToItemStack(chemicalStack), Integer.toString((int) chemicalStack.getAmount())))
+                .map(chemicalStack -> Pair.of(chemicalStack.isEmpty() ? ItemStack.EMPTY : ValueObjectTypeChemicalStack.valueToItemStack(chemicalStack), Integer.toString((int) chemicalStack.amount())))
                 .collect(Collectors.toList());
     }
 
@@ -799,29 +768,8 @@ public class ValueTypeRecipeChemicalLPElement implements IValueTypeLogicProgramm
 
     private void loadOutputChemicals(IRecipeDefinition recipe) {
         this.outputChemicals = ensureLength(recipe.getOutput().getInstances(MekanismIngredientComponents.INGREDIENT_CHEMICALSTACK).stream()
-                .map(chemicalStack -> Pair.of(ValueObjectTypeChemicalStack.valueToItemStack(chemicalStack), Integer.toString((int) chemicalStack.getAmount())))
+                .map(chemicalStack -> Pair.of(ValueObjectTypeChemicalStack.valueToItemStack(chemicalStack), Integer.toString((int) chemicalStack.amount())))
                 .toList(), SLOTS_PER_TYPE, Pair.of(ItemStack.EMPTY, "0"));
-    }
-
-    @Override
-    @OnlyIn(Dist.CLIENT)
-    public void setValueInGui(ISubGuiBox subGui) {
-        ValueTypeRecipeChemicalLPElementRecipeSubGui gui = ((ValueTypeRecipeChemicalLPElementMasterSubGui) subGui).getSubGuiRecipe();
-        setValueInContainer(gui.getContainer());
-        if (gui.getInputFluidAmounts() != null) {
-            for (int i = 0; i < ValueTypeRecipeChemicalLPElement.SLOTS_PER_TYPE; i++) {
-                gui.getInputFluidAmounts().get(i).setValue(inputFluids.get(i).getRight());
-            }
-            for (int i = 0; i < ValueTypeRecipeChemicalLPElement.SLOTS_PER_TYPE; i++) {
-                gui.getInputChemicalAmounts().get(i).setValue(inputChemicals.get(i).getRight());
-            }
-            for (int i = 0; i < ValueTypeRecipeChemicalLPElement.SLOTS_PER_TYPE; i++) {
-                gui.getOutputFluidAmounts().get(i).setValue(outputFluids.get(i).getRight());
-            }
-            for (int i = 0; i < ValueTypeRecipeChemicalLPElement.SLOTS_PER_TYPE; i++) {
-                gui.getOutputChemicalAmounts().get(i).setValue(outputChemicals.get(i).getRight());
-            }
-        }
     }
 
     @Override
@@ -851,13 +799,6 @@ public class ValueTypeRecipeChemicalLPElement implements IValueTypeLogicProgramm
         for (int i = 0; i < this.outputChemicals.size(); i++) {
             slots.setItem(slot++, this.outputChemicals.get(i).getLeft());
         }
-    }
-
-    @Override
-    @OnlyIn(Dist.CLIENT)
-    public ISubGuiBox createSubGui(int baseX, int baseY, int maxWidth, int maxHeight,
-                                   ContainerScreenLogicProgrammerBase gui, ContainerLogicProgrammerBase container) {
-        return lastGui = new ValueTypeRecipeChemicalLPElementMasterSubGui(this, baseX, baseY, maxWidth, maxHeight, gui, container);
     }
 
 }

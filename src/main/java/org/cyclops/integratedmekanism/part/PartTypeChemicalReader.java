@@ -1,7 +1,7 @@
 package org.cyclops.integratedmekanism.part;
 
 import com.google.common.collect.Lists;
-import org.cyclops.cyclopscore.init.ModBase;
+import org.cyclops.cyclopscore.init.ModBaseNeoForge;
 import org.cyclops.integrateddynamics.core.part.aspect.AspectRegistry;
 import org.cyclops.integrateddynamics.core.part.read.PartStateReaderBase;
 import org.cyclops.integrateddynamics.core.part.read.PartTypeReadBase;
@@ -35,7 +35,7 @@ public class PartTypeChemicalReader extends PartTypeReadBase<PartTypeChemicalRea
     }
 
     @Override
-    protected ModBase getMod() {
+    protected ModBaseNeoForge<?> getMod() {
         return IntegratedMekanism._instance;
     }
 

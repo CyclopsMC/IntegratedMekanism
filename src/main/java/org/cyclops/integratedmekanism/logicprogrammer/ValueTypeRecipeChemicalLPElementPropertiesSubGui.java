@@ -16,7 +16,7 @@ public class ValueTypeRecipeChemicalLPElementPropertiesSubGui extends ValueTypeR
 
     @Override
     protected void returnToMainGui() {
-        element.lastGui.setRecipeSubGui();
+        element.getClient().lastGui.setRecipeSubGui();
     }
 
     @Override

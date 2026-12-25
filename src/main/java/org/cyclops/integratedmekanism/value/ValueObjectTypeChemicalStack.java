@@ -1,19 +1,20 @@
 package org.cyclops.integratedmekanism.value;
 
-import mekanism.api.Action;
 import mekanism.api.chemical.ChemicalStack;
-import mekanism.api.chemical.IChemicalHandler;
+import mekanism.api.chemical.ChemicalResource;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.access.ItemAccess;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import mekanism.common.capabilities.Capabilities;
 import mekanism.common.registries.MekanismBlocks;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.item.ItemStack;
 import org.cyclops.integrateddynamics.api.evaluate.variable.IValueTypeNamed;
 import org.cyclops.integrateddynamics.api.evaluate.variable.IValueTypeNullable;
 import org.cyclops.integrateddynamics.api.evaluate.variable.IValueTypeUniquelyNamed;
-import org.cyclops.integrateddynamics.api.evaluate.variable.ValueDeseralizationContext;
 import org.cyclops.integrateddynamics.core.evaluate.variable.ValueBase;
 import org.cyclops.integrateddynamics.core.evaluate.variable.ValueObjectTypeBase;
 import org.cyclops.integrateddynamics.core.logicprogrammer.ValueTypeItemStackLPElement;
@@ -21,7 +22,6 @@ import org.cyclops.integrateddynamics.core.logicprogrammer.ValueTypeLPElementBas
 import org.cyclops.integratedmekanism.Reference;
 import org.cyclops.integratedmekanism.core.CapabilityHelpers;
 import org.cyclops.integratedmekanism.core.ChemicalHelpers;
-import org.cyclops.integratedmekanism.ingredient.MekanismIngredientComponents;
 
 import java.util.Objects;
 
@@ -51,21 +51,17 @@ public class ValueObjectTypeChemicalStack extends ValueObjectTypeBase<ValueObjec
     @Override
     public MutableComponent toCompactString(ValueChemicalStack value) {
         ChemicalStack chemicalStack = value.getRawValue();
-        return !chemicalStack.isEmpty() ? ((MutableComponent) chemicalStack.getTextComponent()).append(String.format(" (%s mB)", chemicalStack.getAmount())) : Component.literal("");
+        return !chemicalStack.isEmpty() ? ChemicalHelpers.getDisplayName(chemicalStack).append(String.format(" (%s mB)", chemicalStack.amount())) : Component.literal("");
     }
 
     @Override
-    public Tag serialize(ValueDeseralizationContext valueDeseralizationContext, ValueChemicalStack value) {
-        return MekanismIngredientComponents.INGREDIENT_CHEMICALSTACK.getSerializer().serializeInstance(valueDeseralizationContext.holderLookupProvider(), value.chemicalStack);
+    public void serialize(ValueOutput valueOutput, ValueChemicalStack value) {
+        valueOutput.store("v", ChemicalStack.OPTIONAL_CODEC, value.getRawValue());
     }
 
     @Override
-    public ValueChemicalStack deserialize(ValueDeseralizationContext valueDeseralizationContext, Tag value) {
-        if (value instanceof CompoundTag) {
-            return ValueChemicalStack.of(MekanismIngredientComponents.INGREDIENT_CHEMICALSTACK.getSerializer().deserializeInstance(valueDeseralizationContext.holderLookupProvider(), value));
-        } else {
-            return null;
-        }
+    public ValueChemicalStack deserialize(ValueInput valueInput) {
+        return ValueChemicalStack.of(valueInput.read("v", ChemicalStack.OPTIONAL_CODEC).orElse(ChemicalStack.EMPTY));
     }
 
     @Override
@@ -97,8 +93,8 @@ public class ValueObjectTypeChemicalStack extends ValueObjectTypeBase<ValueObjec
             @Override
             public ValueObjectTypeChemicalStack.ValueChemicalStack getValue(ItemStack itemStack) {
                 return ValueObjectTypeChemicalStack.ValueChemicalStack.of(CapabilityHelpers.getChemicalHandler(itemStack)
-                        .filter(handler -> handler.getChemicalTanks() > 0)
-                        .map(handler -> handler.getChemicalInTank(0))
+                        .filter(handler -> handler.size() > 0)
+                        .map(handler -> ChemicalHelpers.getStack(handler, 0))
                         .orElse(ChemicalStack.EMPTY));
             }
 
@@ -111,9 +107,12 @@ public class ValueObjectTypeChemicalStack extends ValueObjectTypeBase<ValueObjec
 
     public static ItemStack valueToItemStack(ChemicalStack chemicalStack) {
         ItemStack itemStack = new ItemStack(MekanismBlocks.BASIC_CHEMICAL_TANK);
-        IChemicalHandler handler = itemStack.getCapability(Capabilities.CHEMICAL.item());
-        if (handler != null) {
-            handler.insertChemical(chemicalStack, Action.EXECUTE);
+        ResourceHandler<ChemicalResource> handler = ItemAccess.forStack(itemStack).getCapability(Capabilities.CHEMICAL.item());
+        if (handler != null && !chemicalStack.isEmpty()) {
+            try (Transaction transaction = Transaction.openRoot()) {
+                handler.insert(ChemicalResource.of(chemicalStack), chemicalStack.amount(), transaction);
+                transaction.commit();
+            }
         }
         return itemStack;
     }
@@ -122,7 +121,7 @@ public class ValueObjectTypeChemicalStack extends ValueObjectTypeBase<ValueObjec
     public String getUniqueName(ValueChemicalStack value) {
         ChemicalStack chemicalStack = value.getRawValue();
         return !chemicalStack.isEmpty() ?
-                String.format("%s %s", ChemicalHelpers.getStackRegistry().getKey(chemicalStack.getChemical()), chemicalStack.getAmount()) : "";
+                String.format("%s %s", ChemicalHelpers.getId(chemicalStack), chemicalStack.amount()) : "";
     }
 
     public static class ValueChemicalStack extends ValueBase {

@@ -1,5 +1,6 @@
 package org.cyclops.integratedmekanism.capability.temperature;
 
+import mekanism.api.heat.IHeatCapacitor;
 import mekanism.generators.common.tile.fission.TileEntityFissionReactorLogicAdapter;
 import org.cyclops.commoncapabilities.api.capability.temperature.ITemperature;
 
@@ -16,7 +17,8 @@ public class FissionReactorTemperature implements ITemperature {
 
     @Override
     public double getTemperature() {
-        return this.blockEntity.getTotalTemperature();
+        IHeatCapacitor capacitor = this.blockEntity.getHeatCapacitor(null);
+        return capacitor == null ? 0 : capacitor.getTemperature();
     }
 
     @Override

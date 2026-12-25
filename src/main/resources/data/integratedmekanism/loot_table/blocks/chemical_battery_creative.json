@@ -12,11 +12,9 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "functions": [
-            {
-              "function": "integratedstorage:copy_battery_data"
-            }
-          ],
+          "modifier": {
+            "type": "integratedstorage:copy_battery_data"
+          },
           "name": "integratedmekanism:chemical_battery_creative"
         }
       ]

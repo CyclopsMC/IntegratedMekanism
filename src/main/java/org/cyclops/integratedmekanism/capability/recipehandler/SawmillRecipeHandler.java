@@ -39,14 +39,14 @@ public class SawmillRecipeHandler extends MekanismRecipeHandler<SawmillRecipe> {
     @Override
     protected void recipeToOutputs(SawmillRecipe recipe, Map<IngredientComponent<?, ?>, List<?>> outputs) {
         outputs.put(IngredientComponents.ITEMSTACK, Lists.newArrayList(
-                recipe.getMainOutputDefinition().get(0)
+                toStack(recipe.getMainOutputDefinition(getContextMap()).get(0))
         ));
     }
 
     @Override
     protected void recipeToOutputsSimulated(SawmillRecipe recipe, IMixedIngredients input, Map<IngredientComponent<?, ?>, List<?>> outputs) {
         outputs.put(IngredientComponents.ITEMSTACK, Lists.newArrayList(
-                recipe.getOutput(input.getInstances(IngredientComponents.ITEMSTACK).get(0))
+                toStack(recipe.getOutput(input.getInstances(IngredientComponents.ITEMSTACK).get(0)).getMainOutput())
         ));
     }
 
