@@ -27,7 +27,7 @@ public class TestValueTranslators {
 
     @IntegrationBefore
     public void before() {
-        VDC = ValueDeseralizationContextMocked.get();
+        VDC = ValueDeseralizationContext.ofAllEnabled();
         try {
             CTX = ScriptHelpers.createPopulatedContext(null, VDC);
         } catch (EvaluationException e) {
