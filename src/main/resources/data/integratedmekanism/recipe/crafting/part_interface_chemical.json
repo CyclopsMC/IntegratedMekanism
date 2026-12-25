@@ -1,4 +1,10 @@
 {
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "integratedtunnels"
+    }
+  ],
   "type": "minecraft:crafting_shaped",
   "pattern": [
     "CBC",

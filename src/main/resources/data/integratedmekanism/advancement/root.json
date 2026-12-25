@@ -1,7 +1,7 @@
 {
   "display": {
     "icon": {
-      "id": "integratedmekanism:part_interface_chemical"
+      "id": "integratedmekanism:part_chemical_reader"
     },
     "title": {
       "translate": "itemGroup.integratedmekanism"

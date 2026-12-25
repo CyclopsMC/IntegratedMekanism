@@ -1,4 +1,4 @@
-package org.cyclops.integratedmekanism.core.predicate;
+package org.cyclops.integratedmekanism.modcompat.integratedtunnels.predicate;
 
 import mekanism.api.chemical.ChemicalStack;
 import net.minecraft.network.chat.MutableComponent;
