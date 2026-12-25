@@ -4,6 +4,7 @@ issueTrackerURL="${issue_tracker_url}"
 displayURL="${display_url}"
 license="${license}"
 iconFile="logo.png"
+bannerFile="logo.png"
 authors="${mod_author}"
 [[mods]]
 modId="${mod_id}"
