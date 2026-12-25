@@ -1,12 +1,8 @@
 {
   "type": "minecraft:crafting_shapeless",
   "ingredients": [
-    {
-      "item": "integratedmekanism:part_importer_chemical"
-    },
-    {
-      "item": "integrateddynamics:logic_director"
-    }
+    "integratedmekanism:part_importer_chemical",
+    "integrateddynamics:logic_director"
   ],
   "result": {
     "id": "integratedmekanism:part_importer_world_chemical"

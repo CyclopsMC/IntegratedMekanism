@@ -1,7 +1,7 @@
 package org.cyclops.integratedmekanism.proxy;
 
-import org.cyclops.cyclopscore.init.ModBase;
-import org.cyclops.cyclopscore.network.PacketHandler;
+import org.cyclops.cyclopscore.init.ModBaseNeoForge;
+import org.cyclops.cyclopscore.network.IPacketHandler;
 import org.cyclops.cyclopscore.proxy.CommonProxyComponent;
 import org.cyclops.integrateddynamics.IntegratedDynamics;
 import org.cyclops.integratedmekanism.IntegratedMekanism;
@@ -17,13 +17,13 @@ import org.cyclops.integratedmekanism.network.packet.LogicProgrammerValueTypeRec
 public class CommonProxy extends CommonProxyComponent {
 
     @Override
-    public ModBase getMod() {
+    public ModBaseNeoForge<?> getMod() {
         return IntegratedMekanism._instance;
     }
 
     @Override
-    public void registerPacketHandlers(PacketHandler packetHandler) {
-        super.registerPacketHandlers(packetHandler);
+    public void registerPackets(IPacketHandler packetHandler) {
+        super.registerPackets(packetHandler);
 
         // Register packets.
         packetHandler.register(LogicProgrammerValueTypeRecipeChemicalValueChangedPacket.class, LogicProgrammerValueTypeRecipeChemicalValueChangedPacket.ID, LogicProgrammerValueTypeRecipeChemicalValueChangedPacket.CODEC);

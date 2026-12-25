@@ -2,10 +2,12 @@ package org.cyclops.integratedmekanism.modcompat.integratedtunnels.qio;
 
 import com.google.common.collect.Iterators;
 import com.google.common.collect.Lists;
-import mekanism.api.Action;
 import mekanism.api.inventory.qio.IQIOFrequency;
 import mekanism.common.content.qio.QIOFrequency;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 import org.cyclops.commoncapabilities.api.capability.itemhandler.ItemMatch;
 import org.cyclops.commoncapabilities.api.ingredient.IIngredientMatcher;
 import org.cyclops.commoncapabilities.api.ingredient.IngredientComponent;
@@ -47,11 +49,11 @@ public class IngredientComponentStorageQIO implements IIngredientComponentStorag
             return Collections.emptyIterator();
         }
         List<ItemStack> stacks = Lists.newArrayList();
-        frequency.forAllHashedStored((type, amount) -> {
+        frequency.forAllStoredTypes((type, amount) -> {
             // QIO amounts are longs, so split them over multiple stacks if needed
             while (amount > 0) {
                 int count = (int) Math.min(amount, Integer.MAX_VALUE);
-                stacks.add(type.createStack(count));
+                stacks.add(type.toStack(count));
                 amount -= count;
             }
         });
@@ -90,12 +92,12 @@ public class IngredientComponentStorageQIO implements IIngredientComponentStorag
     }
 
     @Override
-    public ItemStack insert(@Nonnull ItemStack ingredient, boolean simulate) {
+    public ItemStack insert(@Nonnull ItemStack ingredient, TransactionContext transaction) {
         IQIOFrequency frequency = getFrequency();
         if (frequency == null || ingredient.isEmpty()) {
             return ingredient;
         }
-        long inserted = frequency.massInsert(ingredient, ingredient.getCount(), Action.get(!simulate));
+        long inserted = frequency.massInsert(ItemResource.of(ingredient), ingredient.getCount(), transaction);
         if (inserted <= 0) {
             return ingredient;
         }
@@ -103,7 +105,7 @@ public class IngredientComponentStorageQIO implements IIngredientComponentStorag
     }
 
     @Override
-    public ItemStack extract(@Nonnull ItemStack prototype, Integer matchCondition, boolean simulate) {
+    public ItemStack extract(@Nonnull ItemStack prototype, Integer matchCondition, TransactionContext transaction) {
         IQIOFrequency frequency = getFrequency();
         if (frequency == null || prototype.isEmpty()) {
             return ItemStack.EMPTY;
@@ -125,11 +127,15 @@ public class IngredientComponentStorageQIO implements IIngredientComponentStorag
 
         // Without STACKSIZE, the prototype count is the maximum to extract
         long amount = prototype.getCount();
-        if ((matchCondition & ItemMatch.STACKSIZE) > 0
-                && frequency.massExtract(type, amount, Action.SIMULATE) != amount) {
-            return ItemStack.EMPTY;
+        ItemResource resource = ItemResource.of(type);
+        if ((matchCondition & ItemMatch.STACKSIZE) > 0) {
+            try (Transaction simulation = Transaction.open(transaction)) {
+                if (frequency.massExtract(resource, amount, simulation) != amount) {
+                    return ItemStack.EMPTY;
+                }
+            }
         }
-        long extracted = frequency.massExtract(type, amount, Action.get(!simulate));
+        long extracted = frequency.massExtract(resource, amount, transaction);
         if (extracted <= 0) {
             return ItemStack.EMPTY;
         }
@@ -137,7 +143,7 @@ public class IngredientComponentStorageQIO implements IIngredientComponentStorag
     }
 
     @Override
-    public ItemStack extract(long maxQuantity, boolean simulate) {
+    public ItemStack extract(long maxQuantity, TransactionContext transaction) {
         IQIOFrequency frequency = getFrequency();
         if (frequency == null || maxQuantity <= 0) {
             return ItemStack.EMPTY;
@@ -147,7 +153,7 @@ public class IngredientComponentStorageQIO implements IIngredientComponentStorag
             return ItemStack.EMPTY;
         }
         ItemStack type = it.next();
-        long extracted = frequency.massExtract(type, Math.min(maxQuantity, Integer.MAX_VALUE), Action.get(!simulate));
+        long extracted = frequency.massExtract(ItemResource.of(type), Math.min(maxQuantity, Integer.MAX_VALUE), transaction);
         if (extracted <= 0) {
             return ItemStack.EMPTY;
         }

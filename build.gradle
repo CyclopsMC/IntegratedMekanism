@@ -1,9 +1,8 @@
 plugins {
-    id 'net.neoforged.gradle.userdev' version '7.0.192'
-    id 'net.darkhax.curseforgegradle' version '1.1.15'
+    id 'net.neoforged.moddev' version '2.0.150'
+    id 'net.darkhax.curseforgegradle' version '1.1.28'
 	id 'com.github.kt3k.coveralls' version '2.12.0'
-    id 'com.diffplug.spotless' version '6.25.0'
-    id 'com.gradleup.shadow' version '8.3.8'
+    id 'com.diffplug.spotless' version '7.2.1'
 	id 'com.modrinth.minotaur' version '2.+'
 }
 
@@ -11,7 +10,7 @@ apply plugin: 'idea'
 apply plugin: 'maven-publish'
 apply plugin: 'jacoco'
 
-import net.neoforged.gradle.common.tasks.PotentiallySignJar
+
 import net.darkhax.curseforgegradle.Constants
 import net.darkhax.curseforgegradle.TaskPublishCurseForge
 
@@ -70,7 +69,20 @@ def getChangelog() {
     if (System.getenv().RELEASE) {
         return file("./CHANGELOG-${project.minecraft_version}.md").getText();
     } else {
-        return "Changes since last release: ${project.github_url}/compare/${project.minecraft_version}-${project.mod_version}...${System.getenv().GITHUB_SHA}"
+        // Check if any release tag exists for this Minecraft version.
+        // Uses providers.exec so the process is not started during configuration,
+        // which would be incompatible with the configuration cache.
+        def tags = providers.exec {
+            workingDir = project.rootProject.projectDir
+            commandLine 'git', 'tag', '--list', "${project.minecraft_version}-*"
+        }.standardOutput.asText.get().trim()
+        if (tags) {
+            return "Changes since last release: ${project.github_url}/compare/${project.minecraft_version}-${project.mod_version}...${System.getenv().GITHUB_SHA}"
+        } else {
+            // No release has been made yet for this Minecraft version, link to all commits on the branch
+            def branch = System.getenv().GITHUB_REF_NAME ?: 'HEAD'
+            return "Changes since last release: ${project.github_url}/commits/${branch}"
+        }
     }
 }
 //ext {
@@ -88,14 +100,13 @@ sourceSets {
 sourceSets.main.resources { srcDir 'src/generated/resources' }
 
 configurations {
-    shadow.setTransitive(true);
-
     modLib
     implementation.extendsFrom modLib
 }
 
 test {
     testLogging {
+        events org.gradle.api.tasks.testing.logging.TestLogEvent.STANDARD_OUT
         exceptionFormat = 'full'
     }
 }
@@ -110,6 +121,7 @@ repositories {
             username = project.findProperty("gpr.user") ?: System.getenv("MAVEN_USERNAME") ?: System.getenv("GITHUB_USER")
             password = project.findProperty("gpr.key") ?: System.getenv("MAVEN_KEY") ?: System.getenv("GITHUB_TOKEN")
         }
+        content { includeGroupAndSubgroups('org.cyclops') }
     }
     maven {
         name = "Modmaven for Mekanism"
@@ -119,19 +131,8 @@ repositories {
         }
     }
     maven {
-        name = "Refined Storage"
-        url = uri("https://maven.creeperhost.net")
-        content {
-            includeGroup("com.refinedmods.refinedstorage")
-        }
-    }
-    maven {
         name 'Blame Jared'
         url 'https://maven.blamejared.com/'
-    }
-    maven {
-        name "EMI"
-        url "https://maven.terraformersmc.com/"
     }
     maven {
         name "REI"
@@ -140,13 +141,11 @@ repositories {
 }
 
 dependencies {
-    implementation "net.neoforged:neoforge:${project.neoforge_version}"
-
-    // Add something like 'cyclopscore_version_local=0.1.0-DEV' to your gradle.properties if you want to use a custom local CyclopsCore version.
+    // Add something like 'cyclopscore_version_local=0.1.0-DEV' to your secrets.properties if you want to use a custom local CyclopsCore version.
     if(secrets.cyclopscore_version_local) {
-        implementation "org.cyclops.cyclopscore:cyclopscore-${project.minecraft_version}-neoforge:${secrets.cyclopscore_version_local}:deobf"
+        implementation "org.cyclops.cyclopscore:cyclopscore-${project.minecraft_version}-neoforge:${secrets.cyclopscore_version_local}"
     } else {
-        implementation "org.cyclops.cyclopscore:cyclopscore-${project.minecraft_version}-neoforge:${project.cyclopscore_version}:deobf"
+        implementation "org.cyclops.cyclopscore:cyclopscore-${project.minecraft_version}-neoforge:${project.cyclopscore_version}"
     }
 	
     // Add something like 'integrateddynamics_version_local=0.1.0-DEV' to your secrets.properties if you want to use a custom local Integrated Tunnels Compat version.
@@ -183,7 +182,7 @@ dependencies {
     }
 
     if(secrets.integratedrest_version_local) {
-        implementation fg.deobf("org.cyclops.integratedrest:integratedrest-${project.minecraft_version}-neoforge:${secrets.integratedrest_version_local}")
+        implementation "org.cyclops.integratedrest:integratedrest-${project.minecraft_version}-neoforge:${secrets.integratedrest_version_local}"
     } else {
         implementation "org.cyclops.integratedrest:integratedrest-${project.minecraft_version}-neoforge:${project.integratedrest_version}"
     }
@@ -197,7 +196,7 @@ dependencies {
     }
 
     if(secrets.commoncapabilities_version_local) {
-        implementation "org.cyclops.commoncapabilities:commoncapabilities-${project.minecraft_version}-neoforge:${secrets.commoncapabilities_version_local}:deobf"
+        implementation "org.cyclops.commoncapabilities:commoncapabilities-${project.minecraft_version}-neoforge:${secrets.commoncapabilities_version_local}"
     } else {
         implementation("org.cyclops.commoncapabilities:commoncapabilities-${project.minecraft_version}-neoforge:${project.commoncapabilities_version}") {
             transitive = false
@@ -208,17 +207,12 @@ dependencies {
 
     implementation("mezz.jei:jei-${project.jei_version}") // https://maven.blamejared.com/mezz/jei/ https://dvs1.progwml6.com/jenkins/
 
-    compileOnly("dev.emi:emi-neoforge:${emi_version}") // https://maven.terraformersmc.com/releases/dev/emi/emi-neoforge
+    // TODO: restore once EMI supports Minecraft 26.4.1
+    //compileOnly("dev.emi:emi-neoforge:${emi_version}") // https://maven.terraformersmc.com/releases/dev/emi/emi-neoforge
 
     compileOnly("me.shedaniel:RoughlyEnoughItems-neoforge:${rei_version}") // https://maven.shedaniel.me/me/shedaniel/RoughlyEnoughItems-neoforge/ or just look on CurseForge by modloader and MC version...
     implementation("me.shedaniel.cloth:cloth-config-neoforge:$cloth_config_version");
     implementation("dev.architectury:architectury-neoforge:$architectury_version");
-
-    // Required at runtime only, because the Integrated Dynamics jar bundles Refined Storage game tests
-    // that would otherwise fail to be loaded during game test registration.
-    runtimeOnly("com.refinedmods.refinedstorage:refinedstorage-neoforge:${refinedstorage_version}") { // https://github.com/refinedmods/refinedstorage2/releases
-        transitive = false
-    }
 
     // Required to compile against the Graal types exposed by Integrated Scripting's API.
     // https://mvnrepository.com/artifact/org.graalvm.sdk/graal-sdk
@@ -233,75 +227,42 @@ dependencies {
     testImplementation "org.mockito:mockito-core:1.+"
 }
 
-subsystems {
-    parchment {
-        minecraftVersion = "${project.parchment_minecraft_version}"
-        mappingsVersion = "${project.parchment_version}"
+neoForge {
+    version = "${neoforge_version}"
+
+    // Automatically enable neoforge AccessTransformers if the file exists
+    def at = file('src/main/resources/META-INF/accesstransformer.cfg')
+    if (at.exists()) {
+        accessTransformers = [ at.absolutePath ]
     }
-}
 
-runs {
-    configureEach {
-		systemProperty 'forge.logging.markers', 'REGISTRIES'
-        systemProperty 'forge.logging.console.level', 'debug'
-        systemProperty 'forge.logging.console.level', 'debug'
-        modSource project.sourceSets.main
+    validateAccessTransformers = true
 
-        dependencies {
-            runtime project.configurations.modLib
+    runs {
+        client {
+            client()
+        }
+        server {
+            server()
+        }
+        gameTestServer {
+            type = "gameTestServer"
+        }
+        configureEach {
+            systemProperty 'forge.logging.markers', 'REGISTRIES'
+            logLevel = org.slf4j.event.Level.DEBUG
+            systemProperty 'neoforge.enabledGameTestNamespaces', "cyclopscore,${mod_id}"
         }
     }
-	
-    client {
-        systemProperty 'neoforge.enabledGameTestNamespaces', "cyclopscore,${mod_id}"
-    }
 
-    server {
-        systemProperty 'neoforge.enabledGameTestNamespaces', "cyclopscore,${mod_id}"
-        argument '--nogui'
-    }
-
-    gameTestServer {
-        systemProperty 'neoforge.enabledGameTestNamespaces', "cyclopscore,${mod_id}"
-    }
-
-    data {
-        arguments.addAll '--mod', project.mod_id, '--all', '--output', file('src/generated/resources/').getAbsolutePath(), '--existing', file('src/main/resources/').getAbsolutePath()
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+        }
     }
 }
 
 jar {
-    manifest {
-        attributes([
-                "Specification-Title": "${project.name}",
-                "Specification-Vendor": "rubensworks",
-                "Specification-Version": "${project.mod_version}",
-                "Implementation-Title": "${project.name}",
-                "Implementation-Version": "${project.mod_version}",
-                "Implementation-Vendor" :"rubensworks",
-                "Implementation-Timestamp": new Date().format("yyyy-MM-dd'T'HH:mm:ssZ")
-        ])
-    }
-}
-
-task signJar(type: PotentiallySignJar, dependsOn: jar) {
-	dependsOn(tasks.jar)
-
-    onlyIf {
-        System.getenv().SIGN_KEYSTORE
-    }
-
-    keyStore = System.getenv().SIGN_KEYSTORE
-    alias = System.getenv().SIGN_ALIAS
-    storePass = System.getenv().SIGN_STOREPASS
-    keyPass = System.getenv().SIGN_KEYPASS
-    input = jar.archivePath
-    output = jar.archivePath
-}
-
-task deobfJar(type: Jar) {
-    from sourceSets.main.output
-    archiveClassifier.set('deobf')
     manifest {
         attributes([
                 "Specification-Title": "${project.name}",
@@ -328,7 +289,7 @@ task javadocJar(type: Jar, dependsOn: javadoc) {
 }
 
 artifacts {
-    archives deobfJar
+    archives jar
     archives sourcesJar
     archives javadocJar
 }
@@ -336,7 +297,7 @@ artifacts {
 // Replace properties in files
 processResources {
     def expandProps = [
-            'mod_version'                           : mod_version,
+            'mod_version'                           : project.version,
             'group'                                 : project.group, //Else we target the task's group.
             'minecraft_version'                     : minecraft_version,
             'mod_name'                              : mod_name,
@@ -399,16 +360,16 @@ modrinth {
     changelog = provider { secrets.changelog }
 
     dependencies {
-      required.project "Z9DM0LJ4" // Cyclops Core
-      required.project "oFXrCkDI" // Common Capabilities
-      required.project "yYzdQHJI" // Integrated Dynamics
-      required.project "Ce6I4WUE" // Mekanism
-      required.project "OFVYKsAk" // Mekanism Generators
-      optional.project "Etqy1Omb" // Integrated Tunnels
-      optional.project "qwpACdla" // Integrated Crafting
-      optional.project "HmLJoQ1K" // Integrated Terminals
-      optional.project "uDJkuFRe" // Integrated Scripting
-      optional.project "ovubcV3F" // Integrated REST
+        required.project "Z9DM0LJ4" // Cyclops Core
+        required.project "oFXrCkDI" // Common Capabilities
+        required.project "yYzdQHJI" // Integrated Dynamics
+        required.project "Ce6I4WUE" // Mekanism
+        required.project "OFVYKsAk" // Mekanism Generators
+        optional.project "Etqy1Omb" // Integrated Tunnels
+        optional.project "qwpACdla" // Integrated Crafting
+        optional.project "HmLJoQ1K" // Integrated Terminals
+        optional.project "uDJkuFRe" // Integrated Scripting
+        optional.project "ovubcV3F" // Integrated REST
     }
 }
 
@@ -439,14 +400,16 @@ publishing {
 
     publications { PublicationContainer publicationContainer ->
         publicationContainer.register("maven", MavenPublication) { MavenPublication publication ->
-            publication.artifacts = [jar, javadocJar, deobfJar, sourcesJar]
-            publication.artifactId = project.archivesBaseName.toLowerCase() // GH can't handle uppercase...
+            publication.artifacts = [jar, javadocJar, sourcesJar]
+            publication.artifactId = project.base.archivesName.get().toLowerCase() // GH can't handle uppercase...
         }
     }
 }
 
 idea {
     module {
+		downloadSources = true
+	    downloadJavadoc = true
         for (String excludeDirName in ["run", "out", "logs", "gradle"]) {
             File excludeDir = new File(projectDir, excludeDirName)
             excludeDirs.add(excludeDir)
@@ -464,14 +427,10 @@ jacocoTestReport {
 }
 
 // Also measure coverage for game tests
-tasks.whenTaskAdded { task ->
-    if (task.name.equals('runGameTestServer')) {
-        jacocoTestReport.dependsOn test, task
-        jacoco {
-            toolVersion = "0.8.12"
-            applyTo task
-        }
-    }
+jacocoTestReport.dependsOn test, runGameTestServer
+jacoco {
+    toolVersion = "0.8.14"
+    applyTo runGameTestServer
 }
 
 spotless {
@@ -481,7 +440,7 @@ spotless {
         endWithNewline()
         trimTrailingWhitespace()
         removeUnusedImports()
-        indentWithSpaces()
+        leadingTabsToSpaces()
     }
 }
 
@@ -493,4 +452,18 @@ compileJava.dependsOn updateGitHooks
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8' // Use the UTF-8 charset for Java compilation
+}
+
+def cyclopsArtifacts = configurations.runtimeClasspath.incoming.artifacts.resolvedArtifacts.map { artifacts ->
+    artifacts.findAll { artifact ->
+        def id = artifact.variant.owner
+        id instanceof org.gradle.api.artifacts.component.ModuleComponentIdentifier &&
+                id.group.startsWith("org.cyclops")
+    }.collect { it.file }
+}
+tasks.register("copyDependencies", Copy) {
+    from(cyclopsArtifacts)
+    from(tasks.named("jar"))
+    into(layout.projectDirectory.dir("run/mods"))
+    dependsOn(tasks.named("jar"))
 }

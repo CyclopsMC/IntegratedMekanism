@@ -6,8 +6,6 @@
     }
   ],
   "type": "integratedstorage:crafting_special_battery_combination",
-  "item": {
-    "item": "integratedmekanism:chemical_battery"
-  },
+  "item": "integratedmekanism:chemical_battery",
   "maxCapacity": 2147483647
 }

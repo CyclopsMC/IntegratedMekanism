@@ -24,7 +24,7 @@ import org.cyclops.integrateddynamics.core.part.aspect.property.AspectProperties
 import org.cyclops.integrateddynamics.core.part.aspect.property.AspectPropertyTypeInstance;
 import org.cyclops.integrateddynamics.part.aspect.write.AspectWriteBuilders;
 import org.cyclops.integratedmekanism.GeneralConfig;
-import org.cyclops.integratedmekanism.IntegratedMekanism;
+import org.cyclops.integratedmekanism.Reference;
 import org.cyclops.integratedmekanism.core.ChemicalHelpers;
 import org.cyclops.integratedmekanism.ingredient.MekanismIngredientComponents;
 import org.cyclops.integratedmekanism.value.MekanismValueTypes;
@@ -56,23 +56,23 @@ public class MekanismTunnelsAspectWriteBuilders {
                 org.cyclops.integratedmekanism.Capabilities.ChemicalHandler.PART);
 
         public static final AspectBuilder<ValueTypeBoolean.ValueBoolean, ValueTypeBoolean, Triple<PartTarget, IAspectProperties, Boolean>>
-                BUILDER_BOOLEAN = AspectWriteBuilders.BUILDER_BOOLEAN.byMod(IntegratedMekanism._instance)
+                BUILDER_BOOLEAN = AspectWriteBuilders.BUILDER_BOOLEAN.byMod(Reference.MOD_ID)
                 .appendActivator(ACTIVATOR).appendDeactivator(DEACTIVATOR)
                 .appendKind("chemical").handle(AspectWriteBuilders.PROP_GET_BOOLEAN).withProperties(TunnelAspectWriteBuilders.PROPERTIES_CHANNEL);
         public static final AspectBuilder<ValueTypeLong.ValueLong, ValueTypeLong, Triple<PartTarget, IAspectProperties, Long>>
-                BUILDER_LONG = TunnelAspectWriteBuilders.BUILDER_LONG.byMod(IntegratedMekanism._instance)
+                BUILDER_LONG = TunnelAspectWriteBuilders.BUILDER_LONG.byMod(Reference.MOD_ID)
                 .appendActivator(ACTIVATOR).appendDeactivator(DEACTIVATOR)
                 .appendKind("chemical").handle(AspectWriteBuilders.PROP_GET_LONG).withProperties(TunnelAspectWriteBuilders.PROPERTIES_CHANNEL);
         public static final AspectBuilder<ValueObjectTypeChemicalStack.ValueChemicalStack, ValueObjectTypeChemicalStack, Triple<PartTarget, IAspectProperties, ChemicalStack>>
-                BUILDER_CHEMICALSTACK = MekanismTunnelsAspectWriteBuilders.BUILDER_CHEMICALSTACK.byMod(IntegratedMekanism._instance)
+                BUILDER_CHEMICALSTACK = MekanismTunnelsAspectWriteBuilders.BUILDER_CHEMICALSTACK.byMod(Reference.MOD_ID)
                 .appendActivator(ACTIVATOR).appendDeactivator(DEACTIVATOR)
                 .appendKind("chemical").handle(MekanismTunnelsAspectWriteBuilders.PROP_GET_CHEMICALSTACK).withProperties(TunnelAspectWriteBuilders.PROPERTIES_CHANNEL);
         public static final AspectBuilder<ValueTypeList.ValueList, ValueTypeList, Triple<PartTarget, IAspectProperties, ValueTypeList.ValueList>>
-                BUILDER_LIST = AspectWriteBuilders.BUILDER_LIST.byMod(IntegratedMekanism._instance)
+                BUILDER_LIST = AspectWriteBuilders.BUILDER_LIST.byMod(Reference.MOD_ID)
                 .appendActivator(ACTIVATOR).appendDeactivator(DEACTIVATOR)
                 .appendKind("chemical").withProperties(TunnelAspectWriteBuilders.PROPERTIES_CHANNEL);
         public static final AspectBuilder<ValueTypeOperator.ValueOperator, ValueTypeOperator, Triple<PartTarget, IAspectProperties, ValueTypeOperator.ValueOperator>>
-                BUILDER_OPERATOR = AspectWriteBuilders.BUILDER_OPERATOR.byMod(IntegratedMekanism._instance)
+                BUILDER_OPERATOR = AspectWriteBuilders.BUILDER_OPERATOR.byMod(Reference.MOD_ID)
                 .appendActivator(ACTIVATOR).appendDeactivator(DEACTIVATOR)
                 .appendKind("chemical").withProperties(TunnelAspectWriteBuilders.PROPERTIES_CHANNEL);
 
@@ -363,19 +363,19 @@ public class MekanismTunnelsAspectWriteBuilders {
     public static final class World {
 
         public static final AspectBuilder<ValueTypeBoolean.ValueBoolean, ValueTypeBoolean, Triple<PartTarget, IAspectProperties, Boolean>>
-                BUILDER_BOOLEAN = AspectWriteBuilders.BUILDER_BOOLEAN.byMod(IntegratedMekanism._instance)
+                BUILDER_BOOLEAN = AspectWriteBuilders.BUILDER_BOOLEAN.byMod(Reference.MOD_ID)
                 .appendKind("world").handle(AspectWriteBuilders.PROP_GET_BOOLEAN).withProperties(TunnelAspectWriteBuilders.PROPERTIES_CHANNEL);
         public static final AspectBuilder<ValueTypeLong.ValueLong, ValueTypeLong, Triple<PartTarget, IAspectProperties, Long>>
-                BUILDER_LONG = TunnelAspectWriteBuilders.BUILDER_LONG.byMod(IntegratedMekanism._instance)
+                BUILDER_LONG = TunnelAspectWriteBuilders.BUILDER_LONG.byMod(Reference.MOD_ID)
                 .appendKind("world").handle(AspectWriteBuilders.PROP_GET_LONG).withProperties(TunnelAspectWriteBuilders.PROPERTIES_CHANNEL);
         public static final AspectBuilder<ValueObjectTypeChemicalStack.ValueChemicalStack, ValueObjectTypeChemicalStack, Triple<PartTarget, IAspectProperties, ChemicalStack>>
-                BUILDER_CHEMICALSTACK = MekanismTunnelsAspectWriteBuilders.BUILDER_CHEMICALSTACK.byMod(IntegratedMekanism._instance)
+                BUILDER_CHEMICALSTACK = MekanismTunnelsAspectWriteBuilders.BUILDER_CHEMICALSTACK.byMod(Reference.MOD_ID)
                 .appendKind("world").handle(MekanismTunnelsAspectWriteBuilders.PROP_GET_CHEMICALSTACK).withProperties(TunnelAspectWriteBuilders.PROPERTIES_CHANNEL);
         public static final AspectBuilder<ValueTypeList.ValueList, ValueTypeList, Triple<PartTarget, IAspectProperties, ValueTypeList.ValueList>>
-                BUILDER_LIST = AspectWriteBuilders.BUILDER_LIST.byMod(IntegratedMekanism._instance)
+                BUILDER_LIST = AspectWriteBuilders.BUILDER_LIST.byMod(Reference.MOD_ID)
                 .appendKind("world").withProperties(TunnelAspectWriteBuilders.PROPERTIES_CHANNEL);
         public static final AspectBuilder<ValueTypeOperator.ValueOperator, ValueTypeOperator, Triple<PartTarget, IAspectProperties, ValueTypeOperator.ValueOperator>>
-                BUILDER_OPERATOR = AspectWriteBuilders.BUILDER_OPERATOR.byMod(IntegratedMekanism._instance)
+                BUILDER_OPERATOR = AspectWriteBuilders.BUILDER_OPERATOR.byMod(Reference.MOD_ID)
                 .appendKind("world").withProperties(TunnelAspectWriteBuilders.PROPERTIES_CHANNEL);
 
         public static final class Chemical {

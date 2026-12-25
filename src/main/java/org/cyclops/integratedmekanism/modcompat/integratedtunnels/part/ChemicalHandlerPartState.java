@@ -1,137 +1,122 @@
 package org.cyclops.integratedmekanism.modcompat.integratedtunnels.part;
 
-import mekanism.api.Action;
-import mekanism.api.chemical.ChemicalStack;
-import mekanism.api.chemical.IChemicalHandler;
+import mekanism.api.chemical.ChemicalResource;
 import mekanism.common.capabilities.Capabilities;
-import org.cyclops.integratedmekanism.ingredient.MekanismIngredientComponents;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 import org.cyclops.integratedmekanism.network.IChemicalNetwork;
 import org.cyclops.integratedtunnels.core.part.IPartTypeInterfacePositionedAddon;
 
 /**
  * @author rubensworks
  */
-public class ChemicalHandlerPartState implements IChemicalHandler {
+public class ChemicalHandlerPartState implements ResourceHandler<ChemicalResource> {
+    private final IPartTypeInterfacePositionedAddon.IState<IChemicalNetwork, ResourceHandler<ChemicalResource>, ?, ?> state;
 
-    private final IPartTypeInterfacePositionedAddon.IState<IChemicalNetwork, IChemicalHandler, ?, ?> state;
-
-    public ChemicalHandlerPartState(IPartTypeInterfacePositionedAddon.IState<IChemicalNetwork, IChemicalHandler, ?, ?> state) {
+    public ChemicalHandlerPartState(IPartTypeInterfacePositionedAddon.IState<IChemicalNetwork, ResourceHandler<ChemicalResource>, ?, ?> state) {
         this.state = state;
     }
 
-    protected IChemicalHandler getChemicalHandler() {
-        return (IChemicalHandler) state.getPositionedAddonsNetwork().getChannelExternal(Capabilities.CHEMICAL.block(), state.getChannel());
+    protected ResourceHandler<ChemicalResource> getChemicalHandler() {
+        return (ResourceHandler<ChemicalResource>) state.getPositionedAddonsNetwork().getChannelExternal(Capabilities.CHEMICAL.block(), state.getChannel());
     }
 
     @Override
-    public int getChemicalTanks() {
+    public int size() {
         if (!state.isNetworkAndPositionValid()) {
             return 0;
         }
         state.disablePosition();
-        int ret = getChemicalHandler().getChemicalTanks();
+        int ret = getChemicalHandler().size();
         state.enablePosition();
         return ret;
     }
 
     @Override
-    public ChemicalStack getChemicalInTank(int tank) {
+    public ChemicalResource getResource(int tank) {
         if (!state.isNetworkAndPositionValid()) {
-            return getEmptyStack();
+            return ChemicalResource.EMPTY;
         }
         state.disablePosition();
-        ChemicalStack ret = getChemicalHandler().getChemicalInTank(tank);
+        ChemicalResource ret = getChemicalHandler().getResource(tank);
         state.enablePosition();
         return ret;
     }
 
     @Override
-    public long getChemicalTankCapacity(int tank) {
+    public long getAmountAsLong(int tank) {
         if (!state.isNetworkAndPositionValid()) {
             return 0;
         }
         state.disablePosition();
-        long ret = getChemicalHandler().getChemicalTankCapacity(tank);
+        long ret = getChemicalHandler().getAmountAsLong(tank);
         state.enablePosition();
         return ret;
     }
 
     @Override
-    public ChemicalStack extractChemical(int tank, long l, Action action) {
+    public long getCapacityAsLong(int tank, ChemicalResource chemicalResource) {
         if (!state.isNetworkAndPositionValid()) {
-            return getEmptyStack();
+            return 0;
         }
         state.disablePosition();
-        ChemicalStack ret = getChemicalHandler().extractChemical(tank, l, action);
+        long ret = getChemicalHandler().getCapacityAsLong(tank, chemicalResource);
         state.enablePosition();
         return ret;
     }
 
     @Override
-    public ChemicalStack insertChemical(int tank, ChemicalStack stack, Action action) {
-        if (!state.isNetworkAndPositionValid()) {
-            return stack;
-        }
-        state.disablePosition();
-        ChemicalStack ret = getChemicalHandler().insertChemical(tank, stack, action);
-        state.enablePosition();
-        return ret;
-    }
-
-    @Override
-    public boolean isValid(int tank, ChemicalStack stack) {
+    public boolean isValid(int tank, ChemicalResource chemicalResource) {
         if (!state.isNetworkAndPositionValid()) {
             return false;
         }
         state.disablePosition();
-        boolean ret = getChemicalHandler().isValid(tank, stack);
+        boolean ret = getChemicalHandler().isValid(tank, chemicalResource);
         state.enablePosition();
         return ret;
     }
 
     @Override
-    public void setChemicalInTank(int tank, ChemicalStack stack) {
-        if (state.isNetworkAndPositionValid()) {
-            state.disablePosition();
-            getChemicalHandler().setChemicalInTank(tank, stack);
-            state.enablePosition();
-        }
-    }
-
-    @Override
-    public ChemicalStack insertChemical(ChemicalStack stack, Action action) {
+    public int insert(int tank, ChemicalResource resource, int amount, TransactionContext transaction) {
         if (!state.isNetworkAndPositionValid()) {
-            return stack;
+            return 0;
         }
         state.disablePosition();
-        ChemicalStack ret = getChemicalHandler().insertChemical(stack, action);
+        int ret = getChemicalHandler().insert(tank, resource, amount, transaction);
         state.enablePosition();
         return ret;
     }
 
     @Override
-    public ChemicalStack extractChemical(long amount, Action action) {
+    public int insert(ChemicalResource resource, int amount, TransactionContext transaction) {
         if (!state.isNetworkAndPositionValid()) {
-            return getEmptyStack();
+            return 0;
         }
         state.disablePosition();
-        ChemicalStack ret = getChemicalHandler().extractChemical(amount, action);
+        int ret = getChemicalHandler().insert(resource, amount, transaction);
         state.enablePosition();
         return ret;
     }
 
     @Override
-    public ChemicalStack extractChemical(ChemicalStack stack, Action action) {
+    public int extract(int tank, ChemicalResource resource, int amount, TransactionContext transaction) {
         if (!state.isNetworkAndPositionValid()) {
-            return getEmptyStack();
+            return 0;
         }
         state.disablePosition();
-        ChemicalStack ret = getChemicalHandler().extractChemical(stack, action);
+        int ret = getChemicalHandler().extract(tank, resource, amount, transaction);
         state.enablePosition();
         return ret;
     }
 
-    public static ChemicalStack getEmptyStack() {
-        return MekanismIngredientComponents.INGREDIENT_CHEMICALSTACK.getMatcher().getEmptyInstance();
+    @Override
+    public int extract(ChemicalResource resource, int amount, TransactionContext transaction) {
+        if (!state.isNetworkAndPositionValid()) {
+            return 0;
+        }
+        state.disablePosition();
+        int ret = getChemicalHandler().extract(resource, amount, transaction);
+        state.enablePosition();
+        return ret;
     }
 }

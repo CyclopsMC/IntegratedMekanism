@@ -2,7 +2,7 @@ package org.cyclops.integratedmekanism.modcompat.jei;
 
 import com.google.common.collect.Lists;
 import mekanism.api.chemical.ChemicalStack;
-import mekanism.client.recipe_viewer.jei.MekanismJEI;
+import mekanism.api.IMekanismAccess;
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.gui.ingredient.IRecipeSlotView;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
@@ -10,10 +10,9 @@ import mezz.jei.api.ingredients.ITypedIngredient;
 import mezz.jei.api.neoforge.NeoForgeTypes;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.transfer.IRecipeTransferError;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -26,7 +25,6 @@ import org.cyclops.integratedmekanism.logicprogrammer.ValueTypeRecipeChemicalLPE
 import org.cyclops.integratedmekanism.network.packet.CPacketValueTypeRecipeChemicalLPElementSetRecipe;
 
 import javax.annotation.Nullable;
-import java.util.Collections;
 import java.util.List;
 
 /**
@@ -69,7 +67,7 @@ public class LogicProgrammerTransferHandlerRecipeChemical<T extends ContainerLog
                 if (typedIngredient.getType() == VanillaTypes.ITEM_STACK) {
                     // Collect items
                     if (slotView.getRole() == RecipeIngredientRole.INPUT) {
-                        ResourceLocation heuristicTag = getHeuristicItemsTag(slotView);
+                        Identifier heuristicTag = getHeuristicItemsTag(slotView);
                         if (heuristicTag != null) {
                             itemInputs.add(new ItemMatchProperties(ItemStack.EMPTY, false, heuristicTag.toString(), ((ItemStack) typedIngredient.getIngredient()).getCount()));
                         } else {
@@ -85,7 +83,7 @@ public class LogicProgrammerTransferHandlerRecipeChemical<T extends ContainerLog
                     } else if (slotView.getRole() == RecipeIngredientRole.OUTPUT) {
                         fluidOutputs.add(((FluidStack) typedIngredient.getIngredient()).copy());
                     }
-                } else if (typedIngredient.getType() == MekanismJEI.TYPE_CHEMICAL) {
+                } else if (typedIngredient.getType() == IMekanismAccess.INSTANCE.jeiHelper().getChemicalIngredientType()) {
                     // Collect fluids
                     if (slotView.getRole() == RecipeIngredientRole.INPUT) {
                         chemicalInputs.add(((ChemicalStack) typedIngredient.getIngredient()).copy());
@@ -104,10 +102,9 @@ public class LogicProgrammerTransferHandlerRecipeChemical<T extends ContainerLog
                 }
 
                 @Override
-                public void showError(GuiGraphics guiGraphics, int mouseX, int mouseY, IRecipeSlotsView recipeLayout, int recipeX, int recipeY) {
-                    guiGraphics.renderComponentTooltip(
-                            Minecraft.getInstance().font,
-                            Collections.singletonList(Component.translatable("error.jei.integrateddynamics.recipetransfer.recipe.toobig.desc")),
+                public void showError(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, IRecipeSlotsView recipeLayout, int recipeX, int recipeY) {
+                    guiGraphics.setTooltipForNextFrame(
+                            Component.translatable("error.jei.integrateddynamics.recipetransfer.recipe.toobig.desc"),
                             mouseX, mouseY);
                 }
             };

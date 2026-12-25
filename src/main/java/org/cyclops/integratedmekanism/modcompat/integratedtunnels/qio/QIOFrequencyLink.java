@@ -6,8 +6,8 @@ import io.netty.buffer.ByteBuf;
 import mekanism.api.security.SecurityMode;
 import mekanism.common.content.qio.QIOFrequency;
 import mekanism.common.lib.frequency.Frequency;
-import mekanism.common.lib.frequency.FrequencyManager;
-import mekanism.common.lib.frequency.FrequencyType;
+import mekanism.common.lib.frequency.FrequencyLookup;
+import mekanism.common.lib.frequency.FrequencyTypes;
 import mekanism.common.lib.frequency.IdentitySerializer;
 import mekanism.common.lib.security.SecurityUtils;
 import net.minecraft.core.UUIDUtil;
@@ -53,7 +53,7 @@ public record QIOFrequencyLink(Frequency.FrequencyIdentity identity, @Nullable U
      */
     @Nullable
     public QIOFrequency getFrequency() {
-        FrequencyManager<QIOFrequency> manager = FrequencyType.QIO.getManager(identity(), identity().ownerUUID());
+        FrequencyLookup<QIOFrequency> manager = FrequencyTypes.QIO.getLookup(identity(), identity().ownerUUID());
         return manager == null ? null : manager.getFrequency(identity().key());
     }
 

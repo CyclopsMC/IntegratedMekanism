@@ -1,16 +1,22 @@
 package org.cyclops.integratedmekanism.capability.recipehandler;
 
+import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import mekanism.api.chemical.ChemicalStack;
+import mekanism.api.chemical.ChemicalStackTemplate;
 import mekanism.api.recipes.MekanismRecipe;
 import mekanism.api.recipes.ingredients.ChemicalStackIngredient;
-import mekanism.api.recipes.ingredients.InputIngredient;
+import mekanism.api.recipes.ingredients.FluidStackIngredient;
 import mekanism.api.recipes.ingredients.ItemStackIngredient;
 import mekanism.common.recipe.IMekanismRecipeTypeProvider;
+import net.minecraft.util.context.ContextMap;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.display.SlotDisplayContext;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidStackTemplate;
 import org.cyclops.commoncapabilities.IngredientComponents;
 import org.cyclops.commoncapabilities.api.capability.fluidhandler.FluidMatch;
 import org.cyclops.commoncapabilities.api.capability.itemhandler.ItemMatch;
@@ -19,7 +25,7 @@ import org.cyclops.commoncapabilities.api.capability.recipehandler.IRecipeDefini
 import org.cyclops.commoncapabilities.api.capability.recipehandler.IRecipeHandler;
 import org.cyclops.commoncapabilities.api.capability.recipehandler.RecipeDefinition;
 import org.cyclops.commoncapabilities.api.ingredient.*;
-import org.cyclops.commoncapabilities.modcompat.vanilla.capability.recipehandler.VanillaRecipeTypeRecipeHandler;
+import org.cyclops.commoncapabilities.api.capability.recipehandler.RecipeHandlerHelpers;
 import org.cyclops.integratedmekanism.ingredient.MekanismIngredientComponents;
 import org.jetbrains.annotations.Nullable;
 
@@ -33,28 +39,32 @@ import java.util.stream.Collectors;
 /**
  * @author rubensworks
  */
-public abstract class MekanismRecipeHandler<R extends MekanismRecipe<?>> implements IRecipeHandler {
+public abstract class MekanismRecipeHandler<R extends MekanismRecipe<?, ?, ?>> implements IRecipeHandler {
 
-    private final IMekanismRecipeTypeProvider<?, ? extends R, ?> recipeType;
+    private final IMekanismRecipeTypeProvider<?, ?, ?, ? extends R, ?> recipeType;
     private final Supplier<Level> levelSupplier;
     private final Set<IngredientComponent<?, ?>> inputComponents;
     private final Set<IngredientComponent<?, ?>> outputComponents;
 
-    public static Map<IMekanismRecipeTypeProvider<?, ?, ?>, Collection<IRecipeDefinition>> CACHED_RECIPES = Maps.newHashMap();
+    public static Map<IMekanismRecipeTypeProvider<?, ?, ?, ?, ?>, Collection<IRecipeDefinition>> CACHED_RECIPES = Maps.newHashMap();
 
-    protected MekanismRecipeHandler(IMekanismRecipeTypeProvider<?, ? extends R, ?> recipeType, Supplier<Level> levelSupplier, Set<IngredientComponent<?, ?>> inputComponents, Set<IngredientComponent<?, ?>> outputComponents) {
+    protected MekanismRecipeHandler(IMekanismRecipeTypeProvider<?, ?, ?, ? extends R, ?> recipeType, Supplier<Level> levelSupplier, Set<IngredientComponent<?, ?>> inputComponents, Set<IngredientComponent<?, ?>> outputComponents) {
         this.recipeType = recipeType;
         this.levelSupplier = levelSupplier;
         this.inputComponents = inputComponents;
         this.outputComponents = outputComponents;
     }
 
-    public IMekanismRecipeTypeProvider<?, ? extends R,?> getRecipeType() {
+    public IMekanismRecipeTypeProvider<?, ?, ?, ? extends R, ?> getRecipeType() {
         return recipeType;
     }
 
     public Level getLevel() {
         return levelSupplier.get();
+    }
+
+    public ContextMap getContextMap() {
+        return SlotDisplayContext.fromLevel(getLevel());
     }
 
     @Override
@@ -122,23 +132,30 @@ public abstract class MekanismRecipeHandler<R extends MekanismRecipe<?>> impleme
     protected abstract boolean doesRecipeMatchInput(R recipe, IMixedIngredients input);
 
     public static List<IPrototypedIngredient<ChemicalStack, Integer>> getPrototypesFromChemicalIngredient(ChemicalStackIngredient ingredient) {
-        return ingredient.getRepresentations().stream()
-                .map(stack -> new PrototypedIngredient<>(MekanismIngredientComponents.INGREDIENT_CHEMICALSTACK, stack, ItemMatch.ITEM))
+        return ingredient.ingredient().chemicals().stream()
+                .map(chemical -> new PrototypedIngredient<>(MekanismIngredientComponents.INGREDIENT_CHEMICALSTACK, new ChemicalStack(chemical, ingredient.amount()), ItemMatch.ITEM))
                 .collect(Collectors.toList());
     }
 
-    public static List<IPrototypedIngredient<ItemStack, Integer>> getPrototypesFromItemIngredient(InputIngredient<ItemStack> ingredient) {
-        if (ingredient instanceof ItemStackIngredient ingredientCast) {
-            return VanillaRecipeTypeRecipeHandler.getPrototypesFromIngredient(ingredientCast.ingredient());
-        }
-        return ingredient.getRepresentations().stream()
-                .map(stack -> new PrototypedIngredient<>(IngredientComponents.ITEMSTACK, stack, ItemMatch.ITEM))
+    public static List<IPrototypedIngredient<ItemStack, Integer>> getPrototypesFromItemIngredient(ItemStackIngredient ingredient) {
+        return Lists.newArrayList(RecipeHandlerHelpers.getPrototypesFromIngredient(ingredient.ingredient()).getAlternatives());
+    }
+
+    public static List<IPrototypedIngredient<FluidStack, Integer>> getPrototypesFromFluidIngredient(FluidStackIngredient ingredient) {
+        return ingredient.ingredient().ingredient().fluids().stream()
+                .map(fluid -> new PrototypedIngredient<>(IngredientComponents.FLUIDSTACK, new FluidStack(fluid, ingredient.ingredient().amount()), FluidMatch.FLUID))
                 .collect(Collectors.toList());
     }
 
-    public static List<IPrototypedIngredient<FluidStack, Integer>> getPrototypesFromFluidIngredient(InputIngredient<FluidStack> ingredient) {
-        return ingredient.getRepresentations().stream()
-                .map(stack -> new PrototypedIngredient<>(IngredientComponents.FLUIDSTACK, stack, FluidMatch.FLUID))
-                .collect(Collectors.toList());
+    public static ItemStack toStack(@Nullable ItemStackTemplate template) {
+        return template == null ? ItemStack.EMPTY : template.create();
+    }
+
+    public static FluidStack toStack(@Nullable FluidStackTemplate template) {
+        return template == null ? FluidStack.EMPTY : template.create();
+    }
+
+    public static ChemicalStack toStack(@Nullable ChemicalStackTemplate template) {
+        return template == null ? ChemicalStack.EMPTY : template.create();
     }
 }

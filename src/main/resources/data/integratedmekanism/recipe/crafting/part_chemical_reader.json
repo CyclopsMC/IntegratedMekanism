@@ -5,12 +5,8 @@
     "TVT"
   ],
   "key": {
-    "V": {
-      "item": "integrateddynamics:variable_transformer_input"
-    },
-    "T": {
-      "item": "mekanism:basic_chemical_tank"
-    }
+    "V": "integrateddynamics:variable_transformer_input",
+    "T": "mekanism:basic_chemical_tank"
   },
   "result": {
     "id": "integratedmekanism:part_chemical_reader"

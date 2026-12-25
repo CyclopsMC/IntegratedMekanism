@@ -1,19 +1,22 @@
 package org.cyclops.integratedmekanism.modcompat.integratedstorage.battery;
 
 import com.mojang.serialization.Codec;
-import mekanism.api.MekanismAPI;
+import mekanism.api.MekanismRegistries;
+import mekanism.api.chemical.ChemicalIds;
 import mekanism.api.chemical.ChemicalStack;
-import mekanism.api.chemical.IChemicalHandler;
-import mekanism.common.capabilities.Capabilities;
+import mekanism.api.chemical.ChemicalResource;
+import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import org.cyclops.commoncapabilities.api.ingredient.IngredientComponent;
 import org.cyclops.integratedmekanism.GeneralConfig;
 import org.cyclops.integratedmekanism.Reference;
+import org.cyclops.integratedmekanism.core.CapabilityHelpers;
+import org.cyclops.integratedmekanism.core.ChemicalHelpers;
 import org.cyclops.integratedmekanism.ingredient.MekanismIngredientComponents;
 import org.cyclops.integratedstorage.api.battery.IBatteryType;
 import org.cyclops.integratedstorage.core.store.IStoreCapacityPolicy;
@@ -27,10 +30,10 @@ import java.util.Locale;
  */
 public class ChemicalBatteryType implements IBatteryType<ChemicalStack, Integer> {
 
-    private static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(Reference.MOD_ID, "chemical");
+    private static final Identifier ID = Identifier.fromNamespaceAndPath(Reference.MOD_ID, "chemical");
 
     @Override
-    public ResourceLocation getId() {
+    public Identifier getId() {
         return ID;
     }
 
@@ -71,10 +74,10 @@ public class ChemicalBatteryType implements IBatteryType<ChemicalStack, Integer>
 
     @Override
     public ChemicalStack getPrototype(ItemStack itemStack) {
-        IChemicalHandler handler = itemStack.getCapability(Capabilities.CHEMICAL.item());
+        ResourceHandler<ChemicalResource> handler = CapabilityHelpers.getChemicalHandler(itemStack).orElse(null);
         if (handler != null) {
-            for (int tank = 0; tank < handler.getChemicalTanks(); tank++) {
-                ChemicalStack chemicalStack = handler.getChemicalInTank(tank);
+            for (int tank = 0; tank < handler.size(); tank++) {
+                ChemicalStack chemicalStack = ChemicalHelpers.getStack(handler, tank);
                 if (!chemicalStack.isEmpty()) {
                     return chemicalStack.copyWithAmount(1);
                 }
@@ -85,7 +88,7 @@ public class ChemicalBatteryType implements IBatteryType<ChemicalStack, Integer>
 
     @Override
     public Component getName(ChemicalStack prototype) {
-        return prototype.getTextComponent();
+        return ChemicalHelpers.getDisplayName(prototype);
     }
 
     /**
@@ -93,8 +96,8 @@ public class ChemicalBatteryType implements IBatteryType<ChemicalStack, Integer>
      */
     @Override
     public List<ChemicalStack> getKnownPrototypes(Level level) {
-        return MekanismAPI.CHEMICAL_REGISTRY.holders()
-                .filter(chemical -> !chemical.is(MekanismAPI.EMPTY_CHEMICAL_KEY))
+        return level.registryAccess().lookupOrThrow(MekanismRegistries.Keys.CHEMICAL).listElements()
+                .filter(chemical -> !chemical.is(ChemicalIds.EMPTY))
                 .map(chemical -> new ChemicalStack(chemical, 1))
                 .toList();
     }

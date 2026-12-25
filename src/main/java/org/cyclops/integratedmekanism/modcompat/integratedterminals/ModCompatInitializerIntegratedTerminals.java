@@ -7,7 +7,7 @@ import org.cyclops.commoncapabilities.api.ingredient.IngredientComponent;
 import org.cyclops.commoncapabilities.api.ingredient.capability.IngredientComponentCapabilityAttacherAdapter;
 import org.cyclops.commoncapabilities.api.ingredient.capability.IngredientComponentCapabilityAttacherManager;
 import org.cyclops.cyclopscore.init.IModBase;
-import org.cyclops.cyclopscore.init.ModBase;
+import org.cyclops.cyclopscore.init.ModBaseNeoForge;
 import org.cyclops.cyclopscore.modcompat.ICompatInitializer;
 import org.cyclops.cyclopscore.modcompat.capabilities.DefaultCapabilityProvider;
 import org.cyclops.integratedmekanism.ingredient.IngredientComponentCapabilitiesMekanism;
@@ -19,13 +19,8 @@ import org.cyclops.integratedterminals.api.ingredient.IIngredientComponentTermin
  */
 public class ModCompatInitializerIntegratedTerminals implements ICompatInitializer {
     @Override
-    public void initialize() {
-
-    }
-
-    @Override
     public void initialize(IModBase mod) {
-        ((ModBase<?>) mod).getModEventBus().addListener(this::onRegistriesCreate);
+        ((ModBaseNeoForge<?>) mod).getModEventBus().addListener(this::onRegistriesCreate);
     }
 
     public void onRegistriesCreate(NewRegistryEvent event) {

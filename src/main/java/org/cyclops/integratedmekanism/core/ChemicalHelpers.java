@@ -1,14 +1,27 @@
 package org.cyclops.integratedmekanism.core;
 
-import mekanism.api.MekanismAPI;
+import mekanism.api.MekanismRegistries;
 import mekanism.api.chemical.Chemical;
+import mekanism.api.chemical.ChemicalIds;
+import mekanism.api.chemical.ChemicalResource;
 import mekanism.api.chemical.ChemicalStack;
-import mekanism.common.registries.MekanismChemicals;
-import net.minecraft.ResourceLocationException;
-import net.minecraft.core.DefaultedRegistry;
-import net.minecraft.resources.ResourceLocation;
+import mekanism.client.MekanismClient;
+import net.minecraft.IdentifierException;
+import net.minecraft.core.Holder;
+import net.minecraft.core.Registry;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.tags.TagKey;
-import org.cyclops.cyclopscore.helper.FluidHelpers;
+import net.minecraft.world.level.Level;
+import net.neoforged.fml.loading.FMLEnvironment;
+import net.neoforged.neoforge.fluids.FluidInstance;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import org.cyclops.cyclopscore.helper.IModHelpers;
 import org.cyclops.integrateddynamics.api.evaluate.operator.IOperator;
 import org.cyclops.integrateddynamics.api.evaluate.variable.IValueTypeListProxy;
 import org.cyclops.integrateddynamics.api.part.PartTarget;
@@ -27,10 +40,45 @@ import java.util.stream.Stream;
  */
 public class ChemicalHelpers {
 
-    public static final long BUCKET_VOLUME = FluidHelpers.BUCKET_VOLUME;
+    public static final int BUCKET_VOLUME = FluidInstance.BUCKET_VOLUME;
 
-    public static DefaultedRegistry<Chemical> getStackRegistry() {
-        return MekanismAPI.CHEMICAL_REGISTRY;
+    // Chemicals are a datapack registry, so they can only be resolved once a server or client level exists.
+    public static RegistryAccess getRegistryAccess() {
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        if (server != null) {
+            return server.registryAccess();
+        }
+        if (FMLEnvironment.getDist().isClient()) {
+            Level level = MekanismClient.tryGetClientWorld();
+            if (level != null) {
+                return level.registryAccess();
+            }
+        }
+        throw new IllegalStateException("Tried to access the chemical registry while no level is loaded");
+    }
+
+    public static Registry<Chemical> getStackRegistry() {
+        return getRegistryAccess().lookupOrThrow(MekanismRegistries.Keys.CHEMICAL);
+    }
+
+    public static Holder<Chemical> getChemical(ResourceKey<Chemical> key) {
+        return getStackRegistry().getOrThrow(key);
+    }
+
+    public static Identifier getId(ChemicalStack chemicalStack) {
+        return chemicalStack.isEmpty() ? ChemicalIds.EMPTY.identifier() : chemicalStack.typeHolder().unwrapKey().orElseThrow().identifier();
+    }
+
+    public static MutableComponent getDisplayName(ChemicalStack chemicalStack) {
+        return Component.translatable(chemicalStack.getTranslationKey());
+    }
+
+    public static ChemicalStack getStack(ResourceHandler<ChemicalResource> handler, int index) {
+        return handler.getResource(index).toStack(handler.getAmountAsInt(index));
+    }
+
+    public static int castAmount(long amount) {
+        return IModHelpers.get().getBaseHelpers().castSafe(amount);
     }
 
     public static final IngredientPredicate<ChemicalStack, Integer> MATCH_NONE = new IngredientPredicate<ChemicalStack, Integer>(MekanismIngredientComponents.INGREDIENT_CHEMICALSTACK, ChemicalStack.EMPTY, ChemicalMatch.EXACT, false, true, 0, false) {
@@ -51,7 +99,7 @@ public class ChemicalHelpers {
     };
 
     public static IngredientPredicate<ChemicalStack, Integer> matchAll(final long amount, final boolean exactAmount) {
-        return new IngredientPredicate<ChemicalStack, Integer>(MekanismIngredientComponents.INGREDIENT_CHEMICALSTACK, new ChemicalStack(MekanismChemicals.HYDROGEN, amount), exactAmount ? ChemicalMatch.AMOUNT : ChemicalMatch.ANY, false, false, (int) amount, exactAmount) {
+        return new IngredientPredicate<ChemicalStack, Integer>(MekanismIngredientComponents.INGREDIENT_CHEMICALSTACK, new ChemicalStack(getChemical(ChemicalIds.HYDROGEN), castAmount(amount)), exactAmount ? ChemicalMatch.AMOUNT : ChemicalMatch.ANY, false, false, (int) amount, exactAmount) {
             @Override
             public boolean test(ChemicalStack input) {
                 return true;
@@ -70,7 +118,7 @@ public class ChemicalHelpers {
                                                                                     final boolean checkAmount,
                                                                                     final boolean blacklist, final boolean exactAmount) {
         return new IngredientPredicate<ChemicalStack, Integer>(MekanismIngredientComponents.INGREDIENT_CHEMICALSTACK, chemicalStack != null ? chemicalStack.copy() : null, getChemicalStackMatchFlags(checkChemical, checkAmount), blacklist, chemicalStack == null && !blacklist,
-                chemicalStack == null ? 0 : (int) chemicalStack.getAmount(), exactAmount) {
+                chemicalStack == null ? 0 : chemicalStack.amount(), exactAmount) {
             @Override
             public boolean test(@Nullable ChemicalStack input) {
                 boolean result = areChemicalStackEqual(input, chemicalStack, checkChemical, checkAmount);
@@ -97,7 +145,7 @@ public class ChemicalHelpers {
                                                 boolean checkChemical, boolean checkAmount) {
         if (stackA == null && stackB == null) return true;
         if (stackA != null && stackB != null) {
-            if (checkAmount && stackA.getAmount() != stackB.getAmount()) return false;
+            if (checkAmount && stackA.amount() != stackB.amount()) return false;
             if (checkChemical && stackA.getChemical() != stackB.getChemical()) return false;
             return true;
         }
@@ -111,12 +159,12 @@ public class ChemicalHelpers {
      * @return A copy of the given chemical stack with the given count.
      */
     public static ChemicalStack prototypeWithCount(ChemicalStack prototype, long count) {
-        if (prototype == null || prototype.getAmount() != count) {
+        if (prototype == null || prototype.amount() != count) {
             if (prototype == null || prototype.isEmpty()) {
-                return count == 0 ? null : new ChemicalStack(MekanismChemicals.HYDROGEN, count);
+                return count == 0 ? null : new ChemicalStack(getChemical(ChemicalIds.HYDROGEN), castAmount(count));
             } else {
                 prototype = prototype.copy();
-                prototype.setAmount(count);
+                prototype.setAmount(castAmount(count));
             }
         }
         return prototype;
@@ -128,9 +176,9 @@ public class ChemicalHelpers {
      * @param name The tag name
      * @return A Stream containing chemicals registered for this tag
      */
-    public static Stream<ChemicalStack> getChemicalTagValues(String name) throws ResourceLocationException {
-        return MekanismAPI.CHEMICAL_REGISTRY
-                .getTag(TagKey.create(MekanismAPI.CHEMICAL_REGISTRY_NAME, ResourceLocation.parse(name)))
+    public static Stream<ChemicalStack> getChemicalTagValues(String name) throws IdentifierException {
+        return getStackRegistry()
+                .get(TagKey.create(MekanismRegistries.Keys.CHEMICAL, Identifier.parse(name)))
                 .stream()
                 .flatMap(chemicals -> chemicals.stream().map(chemical -> new ChemicalStack(chemical, BUCKET_VOLUME)));
     }

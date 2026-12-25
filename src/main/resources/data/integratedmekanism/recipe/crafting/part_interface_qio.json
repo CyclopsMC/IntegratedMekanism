@@ -6,18 +6,10 @@
     " U "
   ],
   "key": {
-    "C": {
-      "item": "integrateddynamics:crystalized_menril_chunk"
-    },
-    "I": {
-      "item": "integratedtunnels:part_interface_item"
-    },
-    "T": {
-      "item": "mekanism:teleportation_core"
-    },
-    "U": {
-      "tag": "c:circuits/ultimate"
-    }
+    "C": "integrateddynamics:crystalized_menril_chunk",
+    "I": "integratedtunnels:part_interface_item",
+    "T": "mekanism:teleportation_core",
+    "U": "#c:circuits/ultimate"
   },
   "result": {
     "id": "integratedmekanism:part_interface_qio",

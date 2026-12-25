@@ -1,11 +1,12 @@
 package org.cyclops.integratedmekanism.gametest.integration;
 
-import mekanism.api.Action;
+import org.cyclops.integratedmekanism.gametest.GameTestHelpersMekanism;
+import org.cyclops.integratedmekanism.core.CapabilityHelpers;
+import mekanism.api.chemical.ChemicalIds;
 import mekanism.api.chemical.ChemicalStack;
-import mekanism.api.chemical.IChemicalHandler;
-import mekanism.common.capabilities.Capabilities;
+import mekanism.api.chemical.ChemicalResource;
+import net.neoforged.neoforge.transfer.ResourceHandler;
 import mekanism.common.registries.MekanismBlocks;
-import mekanism.common.registries.MekanismChemicals;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.cyclops.integrateddynamics.api.evaluate.EvaluationException;
@@ -40,11 +41,11 @@ public class TestItemStackOperators {
         iHoe = new DummyVariableItemStack(ValueObjectTypeItemStack.ValueItemStack.of(new ItemStack(Items.DIAMOND_HOE)));
         iTankEmpty = new DummyVariableItemStack(ValueObjectTypeItemStack.ValueItemStack.of(new ItemStack(MekanismBlocks.BASIC_CHEMICAL_TANK)));
         iTankHydrogen = new DummyVariableItemStack(ValueObjectTypeItemStack.ValueItemStack.of(new ItemStack(MekanismBlocks.BASIC_CHEMICAL_TANK)));
-        IChemicalHandler h1 = iTankHydrogen.getValue().getRawValue().getCapability(Capabilities.CHEMICAL.item());
-        h1.insertChemical(new ChemicalStack(MekanismChemicals.HYDROGEN, 1000), Action.EXECUTE);
+        ResourceHandler<ChemicalResource> h1 = CapabilityHelpers.getChemicalHandler(iTankHydrogen.getValue().getRawValue()).orElse(null);
+        GameTestHelpersMekanism.insertChemical(h1, new ChemicalStack(ChemicalHelpers.getChemical(ChemicalIds.HYDROGEN), 1000), false);
         iTankGold = new DummyVariableItemStack(ValueObjectTypeItemStack.ValueItemStack.of(new ItemStack(MekanismBlocks.BASIC_CHEMICAL_TANK)));
-        IChemicalHandler h2 = iTankGold.getValue().getRawValue().getCapability(Capabilities.CHEMICAL.item());
-        h2.insertChemical(new ChemicalStack(MekanismChemicals.GOLD, 100), Action.EXECUTE);
+        ResourceHandler<ChemicalResource> h2 = CapabilityHelpers.getChemicalHandler(iTankGold.getValue().getRawValue()).orElse(null);
+        GameTestHelpersMekanism.insertChemical(h2, new ChemicalStack(ChemicalHelpers.getChemical(ChemicalIds.GOLD), 100), false);
     }
 
     /**
@@ -90,11 +91,11 @@ public class TestItemStackOperators {
         TestHelpers.assertEqual(((ValueObjectTypeChemicalStack.ValueChemicalStack) res1).getRawValue().isEmpty(), true, "chemicalstack(hoe) = null");
 
         IValue res2 = MekanismOperators.OBJECT_ITEMSTACK_CHEMICALSTACK.evaluate(iTankHydrogen);
-        TestHelpers.assertEqual(((ValueObjectTypeChemicalStack.ValueChemicalStack) res2).getRawValue().equals(new ChemicalStack(MekanismChemicals.HYDROGEN, ChemicalHelpers.BUCKET_VOLUME)), true, "chemicalstack(tankhydrogen) = hydrogen:1000");
-        TestHelpers.assertEqual(((ValueObjectTypeChemicalStack.ValueChemicalStack) res2).getRawValue().equals(new ChemicalStack(MekanismChemicals.GOLD, ChemicalHelpers.BUCKET_VOLUME)), false, "chemicalstack(tankhydrogen) != gold:1000");
+        TestHelpers.assertEqual(((ValueObjectTypeChemicalStack.ValueChemicalStack) res2).getRawValue().equals(new ChemicalStack(ChemicalHelpers.getChemical(ChemicalIds.HYDROGEN), ChemicalHelpers.BUCKET_VOLUME)), true, "chemicalstack(tankhydrogen) = hydrogen:1000");
+        TestHelpers.assertEqual(((ValueObjectTypeChemicalStack.ValueChemicalStack) res2).getRawValue().equals(new ChemicalStack(ChemicalHelpers.getChemical(ChemicalIds.GOLD), ChemicalHelpers.BUCKET_VOLUME)), false, "chemicalstack(tankhydrogen) != gold:1000");
 
         IValue res3 = MekanismOperators.OBJECT_ITEMSTACK_CHEMICALSTACK.evaluate(iTankGold);
-        TestHelpers.assertEqual(((ValueObjectTypeChemicalStack.ValueChemicalStack) res3).getRawValue().equals(new ChemicalStack(MekanismChemicals.GOLD, 100)), true, "chemicalstack(tankgold) = gold:100");
+        TestHelpers.assertEqual(((ValueObjectTypeChemicalStack.ValueChemicalStack) res3).getRawValue().equals(new ChemicalStack(ChemicalHelpers.getChemical(ChemicalIds.GOLD), 100)), true, "chemicalstack(tankgold) = gold:100");
 
         IValue res4 = MekanismOperators.OBJECT_ITEMSTACK_CHEMICALSTACK.evaluate(iTankEmpty);
         TestHelpers.assertEqual(((ValueObjectTypeChemicalStack.ValueChemicalStack) res4).getRawValue().isEmpty(), true, "chemicalstack(empty) = empty");

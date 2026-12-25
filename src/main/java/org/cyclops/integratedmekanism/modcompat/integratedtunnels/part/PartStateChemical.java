@@ -1,8 +1,9 @@
 package org.cyclops.integratedmekanism.modcompat.integratedtunnels.part;
 
-import mekanism.api.Action;
 import mekanism.api.chemical.ChemicalStack;
-import mekanism.api.chemical.IChemicalHandler;
+import mekanism.api.chemical.ChemicalResource;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 import org.cyclops.integrateddynamics.api.network.INetwork;
 import org.cyclops.integrateddynamics.api.network.IPartNetwork;
 import org.cyclops.integrateddynamics.api.network.PositionedAddonsNetworkIngredientsFilter;
@@ -11,6 +12,7 @@ import org.cyclops.integrateddynamics.api.part.PartTarget;
 import org.cyclops.integrateddynamics.api.part.write.IPartTypeWriter;
 import org.cyclops.integratedmekanism.Capabilities;
 import org.cyclops.integratedmekanism.GeneralConfig;
+import org.cyclops.integratedmekanism.core.ChemicalHelpers;
 import org.cyclops.integratedmekanism.network.IChemicalNetwork;
 import org.cyclops.integratedtunnels.core.TunnelHelpers;
 import org.cyclops.integratedtunnels.core.part.PartStatePositionedAddon;
@@ -33,7 +35,7 @@ public class PartStateChemical<P extends IPartTypeWriter> extends PartStatePosit
         }
         return super.getCapability(partType, capability, network, partNetwork, target);
     }
-    public static class Handler implements IChemicalHandler {
+    public static class Handler implements ResourceHandler<ChemicalResource> {
 
         private final PartStateChemical partState;
 
@@ -41,86 +43,79 @@ public class PartStateChemical<P extends IPartTypeWriter> extends PartStatePosit
             this.partState = partState;
         }
 
-        protected IChemicalHandler getChemicalHandler() {
+        protected ResourceHandler<ChemicalResource> getChemicalHandler() {
             return ((IChemicalNetwork) partState.getPositionedAddonsNetwork()).getChannelExternal(mekanism.common.capabilities.Capabilities.CHEMICAL.block(), TunnelHelpers.getPassiveInteractionChannel(partState));
         }
 
-        @Override
-        public int getChemicalTanks() {
-            return partState.getPositionedAddonsNetwork() != null && partState.getStorageFilter() != null ? getChemicalHandler().getChemicalTanks() : 0;
+        protected boolean isValid() {
+            return partState.getPositionedAddonsNetwork() != null && partState.getStorageFilter() != null;
+        }
+
+        protected PositionedAddonsNetworkIngredientsFilter<ChemicalStack> getFilter() {
+            return partState.getStorageFilter();
         }
 
         @Override
-        public ChemicalStack getChemicalInTank(int tank) {
-            if (partState.getPositionedAddonsNetwork() != null && partState.getStorageFilter() != null) {
-                ChemicalStack chemicalStack = getChemicalHandler().getChemicalInTank(tank);
-                if (partState.getStorageFilter().testView(chemicalStack)) {
-                    return chemicalStack;
+        public int size() {
+            return isValid() ? getChemicalHandler().size() : 0;
+        }
+
+        @Override
+        public ChemicalResource getResource(int tank) {
+            if (isValid()) {
+                ResourceHandler<ChemicalResource> handler = getChemicalHandler();
+                ChemicalResource resource = handler.getResource(tank);
+                if (getFilter().testView(resource.toStack(handler.getAmountAsInt(tank)))) {
+                    return resource;
                 }
             }
-            return getEmptyStack();
+            return ChemicalResource.EMPTY;
         }
 
         @Override
-        public void setChemicalInTank(int tank, ChemicalStack chemicalStack) {
-            if (partState.getPositionedAddonsNetwork() != null && partState.getStorageFilter() != null) {
-                if (partState.getStorageFilter().testView(chemicalStack)) {
-                    getChemicalHandler().setChemicalInTank(tank, chemicalStack);
+        public long getAmountAsLong(int tank) {
+            if (isValid()) {
+                ResourceHandler<ChemicalResource> handler = getChemicalHandler();
+                long amount = handler.getAmountAsLong(tank);
+                if (getFilter().testView(handler.getResource(tank).toStack(ChemicalHelpers.castAmount(amount)))) {
+                    return amount;
                 }
             }
+            return 0;
         }
 
         @Override
-        public long getChemicalTankCapacity(int tank) {
-            return partState.getPositionedAddonsNetwork() != null && partState.getStorageFilter() != null ? getChemicalHandler().getChemicalTankCapacity(tank) : 0;
+        public long getCapacityAsLong(int tank, ChemicalResource resource) {
+            return isValid() ? getChemicalHandler().getCapacityAsLong(tank, resource) : 0;
         }
 
         @Override
-        public boolean isValid(int tank, ChemicalStack chemicalStack) {
-            return partState.getPositionedAddonsNetwork() != null && partState.getStorageFilter() != null && partState.getStorageFilter().testInsertion(chemicalStack) && getChemicalHandler().isValid(tank, chemicalStack);
+        public boolean isValid(int tank, ChemicalResource resource) {
+            return isValid() && getFilter().testInsertion(resource.toStack(1)) && getChemicalHandler().isValid(tank, resource);
         }
 
-        protected ChemicalStack rateLimitFluid(ChemicalStack chemicalStack) {
-            if (chemicalStack != null && chemicalStack.getAmount() > GeneralConfig.chemicalRateLimit) {
-                chemicalStack = (ChemicalStack) chemicalStack.copy();
-                chemicalStack.setAmount(GeneralConfig.chemicalRateLimit);
-                return chemicalStack;
-            }
-            return chemicalStack;
+        protected int rateLimit(int amount) {
+            return (int) Math.min(amount, GeneralConfig.chemicalRateLimit);
         }
 
         @Override
-        public ChemicalStack insertChemical(int tank, ChemicalStack chemicalStack, Action action) {
-            return partState.canReceive() && partState.getPositionedAddonsNetwork() != null && partState.getStorageFilter() != null && partState.getStorageFilter().testInsertion(chemicalStack) ? getChemicalHandler().insertChemical(rateLimitFluid(chemicalStack), action) : chemicalStack;
+        public int insert(int tank, ChemicalResource resource, int amount, TransactionContext transaction) {
+            return insert(resource, amount, transaction);
         }
 
         @Override
-        public ChemicalStack extractChemical(int tank, long maxDrain, Action action) {
-            if (partState.canExtract() && partState.getPositionedAddonsNetwork() != null && partState.getStorageFilter() != null) {
-                PositionedAddonsNetworkIngredientsFilter<ChemicalStack> filter = partState.getStorageFilter();
-
-                // If we do an effective extraction, first simulate to check if it matches the filter
-                if (action.execute()) {
-                    ChemicalStack drainedSimulated = getChemicalHandler().extractChemical(Math.min(maxDrain, GeneralConfig.chemicalRateLimit), Action.SIMULATE);
-                    if (!filter.testExtraction(drainedSimulated)) {
-                        return getEmptyStack();
-                    }
-                }
-
-                ChemicalStack drained = getChemicalHandler().extractChemical(Math.min(maxDrain, GeneralConfig.chemicalRateLimit), action);
-
-                // If simulating, just check the output
-                if (action.simulate() && !filter.testExtraction(drained)) {
-                    return getEmptyStack();
-                }
-
-                return drained;
-            }
-            return getEmptyStack();
+        public int insert(ChemicalResource resource, int amount, TransactionContext transaction) {
+            return partState.canReceive() && isValid() && getFilter().testInsertion(resource.toStack(amount)) ? getChemicalHandler().insert(resource, rateLimit(amount), transaction) : 0;
         }
 
-        public static ChemicalStack getEmptyStack() {
-            return ChemicalStack.EMPTY;
+        @Override
+        public int extract(int tank, ChemicalResource resource, int amount, TransactionContext transaction) {
+            return partState.canExtract() && isValid() && getFilter().testExtraction(resource.toStack(amount)) ? getChemicalHandler().extract(tank, resource, rateLimit(amount), transaction) : 0;
+        }
+
+        @Override
+        public int extract(ChemicalResource resource, int amount, TransactionContext transaction) {
+            return partState.canExtract() && isValid() && getFilter().testExtraction(resource.toStack(amount)) ? getChemicalHandler().extract(resource, rateLimit(amount), transaction) : 0;
         }
     }
 }

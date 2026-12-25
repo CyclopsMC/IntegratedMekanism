@@ -1,11 +1,10 @@
 package org.cyclops.integratedmekanism.ingredient;
 
-import com.google.gson.JsonParseException;
 import mekanism.api.chemical.ChemicalStack;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.IntTag;
-import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.cyclops.commoncapabilities.api.ingredient.IIngredientSerializer;
 
 /**
@@ -15,13 +14,13 @@ import org.cyclops.commoncapabilities.api.ingredient.IIngredientSerializer;
 public class IngredientSerializerChemicalStack implements IIngredientSerializer<ChemicalStack, Integer> {
 
     @Override
-    public Tag serializeInstance(HolderLookup.Provider lookupProvider, ChemicalStack chemicalStack) {
-        return ChemicalStack.OPTIONAL_CODEC.encodeStart(lookupProvider.createSerializationContext(NbtOps.INSTANCE), chemicalStack).getOrThrow(JsonParseException::new);
+    public void serializeInstance(ValueOutput valueOutput, ChemicalStack chemicalStack) {
+        valueOutput.store("i", ChemicalStack.OPTIONAL_CODEC, chemicalStack);
     }
 
     @Override
-    public ChemicalStack deserializeInstance(HolderLookup.Provider lookupProvider, Tag tag) throws IllegalArgumentException {
-        return ChemicalStack.OPTIONAL_CODEC.parse(lookupProvider.createSerializationContext(NbtOps.INSTANCE), tag).getOrThrow(JsonParseException::new);
+    public ChemicalStack deserializeInstance(ValueInput valueInput) throws IllegalArgumentException {
+        return valueInput.read("i", ChemicalStack.OPTIONAL_CODEC).orElseThrow();
     }
 
     @Override
@@ -34,6 +33,6 @@ public class IngredientSerializerChemicalStack implements IIngredientSerializer<
         if (!(tag instanceof IntTag)) {
             throw new IllegalArgumentException("This deserializer only accepts IntTag");
         }
-        return ((IntTag) tag).getAsInt();
+        return tag.asInt().orElseThrow();
     }
 }

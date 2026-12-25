@@ -3,9 +3,8 @@ package org.cyclops.integratedmekanism.modcompat.integratedstorage;
 import mekanism.api.chemical.ChemicalStack;
 import mekanism.common.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
-import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import org.cyclops.cyclopscore.init.IModBase;
-import org.cyclops.cyclopscore.init.ModBase;
+import org.cyclops.cyclopscore.init.ModBaseNeoForge;
 import org.cyclops.cyclopscore.modcompat.ICompatInitializer;
 import org.cyclops.integratedmekanism.IntegratedMekanism;
 import org.cyclops.integratedmekanism.gametest.GameTestsChemicalBattery;
@@ -21,13 +20,8 @@ import org.cyclops.integratedstorage.capability.ingredient.IngredientComponentSt
  */
 public class ModCompatInitializerIntegratedStorage implements ICompatInitializer {
     @Override
-    public void initialize() {
-
-    }
-
-    @Override
     public void initialize(IModBase mod) {
-        ModBase<?> modBase = (ModBase<?>) mod;
+        ModBaseNeoForge<?> modBase = (ModBaseNeoForge<?>) mod;
 
         // These configs only register during RegisterEvent, so adding them after config loading is fine
         modBase.getConfigHandler().addConfigurable(new BlockChemicalBatteryConfig(modBase, false));
@@ -40,7 +34,7 @@ public class ModCompatInitializerIntegratedStorage implements ICompatInitializer
         }
 
         modBase.getModEventBus().addListener(this::registerCapabilities);
-        modBase.getModEventBus().addListener((RegisterGameTestsEvent event) -> event.register(GameTestsChemicalBattery.class));
+        IntegratedMekanism._instance.registerCompatGameTests(GameTestsChemicalBattery.class);
     }
 
     @SuppressWarnings("unchecked")

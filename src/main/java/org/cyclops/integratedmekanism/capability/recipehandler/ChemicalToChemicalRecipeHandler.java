@@ -18,9 +18,9 @@ import java.util.function.Supplier;
 /**
  * @author rubensworks
  */
-public class ChemicalToChemicalRecipeHandler extends MekanismRecipeHandler<ChemicalToChemicalRecipe> {
+public class ChemicalToChemicalRecipeHandler extends MekanismRecipeHandler<ChemicalToChemicalRecipe<?, ?>> {
 
-    protected ChemicalToChemicalRecipeHandler(IMekanismRecipeTypeProvider<?, ? extends ChemicalToChemicalRecipe, ?> recipeType, Supplier<Level> levelSupplier) {
+    protected ChemicalToChemicalRecipeHandler(IMekanismRecipeTypeProvider<?, ?, ?, ? extends ChemicalToChemicalRecipe<?, ?>, ?> recipeType, Supplier<Level> levelSupplier) {
         super(recipeType, levelSupplier, Set.of(MekanismIngredientComponents.INGREDIENT_CHEMICALSTACK), Set.of(MekanismIngredientComponents.INGREDIENT_CHEMICALSTACK));
     }
 
@@ -30,28 +30,28 @@ public class ChemicalToChemicalRecipeHandler extends MekanismRecipeHandler<Chemi
     }
 
     @Override
-    protected void recipeToInputs(ChemicalToChemicalRecipe recipe, Map<IngredientComponent<?, ?>, List<IPrototypedIngredientAlternatives<?, ?>>> inputs) {
+    protected void recipeToInputs(ChemicalToChemicalRecipe<?, ?> recipe, Map<IngredientComponent<?, ?>, List<IPrototypedIngredientAlternatives<?, ?>>> inputs) {
         inputs.put(MekanismIngredientComponents.INGREDIENT_CHEMICALSTACK, List.of(
                 new PrototypedIngredientAlternativesList<>(getPrototypesFromChemicalIngredient(recipe.getInput()))
         ));
     }
 
     @Override
-    protected void recipeToOutputs(ChemicalToChemicalRecipe recipe, Map<IngredientComponent<?, ?>, List<?>> outputs) {
+    protected void recipeToOutputs(ChemicalToChemicalRecipe<?, ?> recipe, Map<IngredientComponent<?, ?>, List<?>> outputs) {
         outputs.put(MekanismIngredientComponents.INGREDIENT_CHEMICALSTACK, Lists.newArrayList(
-                recipe.getOutputDefinition().get(0)
+                toStack(recipe.getOutputDefinition(getContextMap()).get(0))
         ));
     }
 
     @Override
-    protected void recipeToOutputsSimulated(ChemicalToChemicalRecipe recipe, IMixedIngredients input, Map<IngredientComponent<?, ?>, List<?>> outputs) {
-        outputs.put(MekanismIngredientComponents.INGREDIENT_CHEMICALSTACK, Lists.newArrayList(recipe.getOutput(
+    protected void recipeToOutputsSimulated(ChemicalToChemicalRecipe<?, ?> recipe, IMixedIngredients input, Map<IngredientComponent<?, ?>, List<?>> outputs) {
+        outputs.put(MekanismIngredientComponents.INGREDIENT_CHEMICALSTACK, Lists.newArrayList(toStack(recipe.getOutput(
                 input.getInstances(MekanismIngredientComponents.INGREDIENT_CHEMICALSTACK).get(0)
-        )));
+        ))));
     }
 
     @Override
-    protected boolean doesRecipeMatchInput(ChemicalToChemicalRecipe recipe, IMixedIngredients input) {
+    protected boolean doesRecipeMatchInput(ChemicalToChemicalRecipe<?, ?> recipe, IMixedIngredients input) {
         return recipe.getInput().test(input.getInstances(MekanismIngredientComponents.INGREDIENT_CHEMICALSTACK).get(0));
     }
 }

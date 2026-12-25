@@ -18,9 +18,9 @@ import java.util.function.Supplier;
 /**
  * @author rubensworks
  */
-public class ItemToItemRecipeHandler extends MekanismRecipeHandler<ItemStackToItemStackRecipe> {
+public class ItemToItemRecipeHandler extends MekanismRecipeHandler<ItemStackToItemStackRecipe<?, ?>> {
 
-    protected ItemToItemRecipeHandler(IMekanismRecipeTypeProvider<?, ItemStackToItemStackRecipe, ?> recipeType, Supplier<Level> levelSupplier) {
+    protected ItemToItemRecipeHandler(IMekanismRecipeTypeProvider<?, ?, ?, ? extends ItemStackToItemStackRecipe<?, ?>, ?> recipeType, Supplier<Level> levelSupplier) {
         super(recipeType, levelSupplier, Set.of(IngredientComponents.ITEMSTACK), Set.of(IngredientComponents.ITEMSTACK));
     }
 
@@ -30,28 +30,28 @@ public class ItemToItemRecipeHandler extends MekanismRecipeHandler<ItemStackToIt
     }
 
     @Override
-    protected void recipeToInputs(ItemStackToItemStackRecipe recipe, Map<IngredientComponent<?, ?>, List<IPrototypedIngredientAlternatives<?, ?>>> inputs) {
+    protected void recipeToInputs(ItemStackToItemStackRecipe<?, ?> recipe, Map<IngredientComponent<?, ?>, List<IPrototypedIngredientAlternatives<?, ?>>> inputs) {
         inputs.put(IngredientComponents.ITEMSTACK, List.of(
                 new PrototypedIngredientAlternativesList<>(getPrototypesFromItemIngredient(recipe.getInput()))
         ));
     }
 
     @Override
-    protected void recipeToOutputs(ItemStackToItemStackRecipe recipe, Map<IngredientComponent<?, ?>, List<?>> outputs) {
+    protected void recipeToOutputs(ItemStackToItemStackRecipe<?, ?> recipe, Map<IngredientComponent<?, ?>, List<?>> outputs) {
         outputs.put(IngredientComponents.ITEMSTACK, Lists.newArrayList(
-                recipe.getOutputDefinition().get(0)
+                toStack(recipe.getOutputDefinition(getContextMap()).get(0))
         ));
     }
 
     @Override
-    protected void recipeToOutputsSimulated(ItemStackToItemStackRecipe recipe, IMixedIngredients input, Map<IngredientComponent<?, ?>, List<?>> outputs) {
+    protected void recipeToOutputsSimulated(ItemStackToItemStackRecipe<?, ?> recipe, IMixedIngredients input, Map<IngredientComponent<?, ?>, List<?>> outputs) {
         outputs.put(IngredientComponents.ITEMSTACK, Lists.newArrayList(
-                recipe.getOutput(input.getInstances(IngredientComponents.ITEMSTACK).get(0))
+                toStack(recipe.getOutput(input.getInstances(IngredientComponents.ITEMSTACK).get(0)))
         ));
     }
 
     @Override
-    protected boolean doesRecipeMatchInput(ItemStackToItemStackRecipe recipe, IMixedIngredients input) {
+    protected boolean doesRecipeMatchInput(ItemStackToItemStackRecipe<?, ?> recipe, IMixedIngredients input) {
         return recipe.getInput().test(input.getInstances(IngredientComponents.ITEMSTACK).get(0));
     }
 }

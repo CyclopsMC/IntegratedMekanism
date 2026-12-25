@@ -1,10 +1,13 @@
 package org.cyclops.integratedmekanism;
 
 import com.google.common.collect.Lists;
+import net.minecraft.core.Registry;
+import net.minecraft.gametest.framework.TestEnvironmentDefinition;
+import net.neoforged.neoforge.event.RegisterGameTestsEvent;
+import org.cyclops.cyclopscore.gametest.GameTestLoaderHelpers;
+import org.cyclops.integratedmekanism.gametest.*;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
@@ -13,10 +16,9 @@ import net.neoforged.neoforge.registries.NewRegistryEvent;
 import net.neoforged.neoforge.registries.RegisterEvent;
 import org.apache.logging.log4j.Level;
 import org.cyclops.commoncapabilities.api.ingredient.IngredientComponent;
-import org.cyclops.cyclopscore.config.ConfigHandler;
-import org.cyclops.cyclopscore.helper.MinecraftHelpers;
+import org.cyclops.cyclopscore.config.ConfigHandlerCommon;
 import org.cyclops.cyclopscore.infobook.IInfoBookRegistry;
-import org.cyclops.cyclopscore.init.ModBaseVersionable;
+import org.cyclops.cyclopscore.init.ModBaseNeoForge;
 import org.cyclops.cyclopscore.modcompat.ModCompatLoader;
 import org.cyclops.cyclopscore.proxy.IClientProxy;
 import org.cyclops.cyclopscore.proxy.ICommonProxy;
@@ -52,6 +54,7 @@ import org.cyclops.integratedmekanism.gametest.integration.TestIngredientsOperat
 import org.cyclops.integratedmekanism.gametest.integration.TestItemStackOperators;
 import org.cyclops.integratedmekanism.value.MekanismValueTypes;
 
+import java.lang.reflect.Field;
 import java.util.List;
 
 /**
@@ -60,7 +63,7 @@ import java.util.List;
  *
  */
 @Mod(Reference.MOD_ID)
-public class IntegratedMekanism extends ModBaseVersionable<IntegratedMekanism> {
+public class IntegratedMekanism extends ModBaseNeoForge<IntegratedMekanism> {
 
     public static IntegratedMekanism _instance;
 
@@ -72,6 +75,7 @@ public class IntegratedMekanism extends ModBaseVersionable<IntegratedMekanism> {
         modEventBus.addListener(this::onSetup);
         modEventBus.addListener(this::onRegistriesCreate);
         modEventBus.addListener(Capabilities::registerPartCapabilities);
+        modEventBus.addListener(this::registerIntegrationGameTests);
     }
 
     public void onRegistriesCreate(NewRegistryEvent event) {
@@ -128,7 +132,7 @@ public class IntegratedMekanism extends ModBaseVersionable<IntegratedMekanism> {
                 TestEntityOperators.class.getName()
         ));
 
-        if (MinecraftHelpers.isClientSide()) {
+        if (getModHelpers().getMinecraftHelpers().isClientSide()) {
             ValueTypeWorldRenderersMekanism.load();
             MekanismLogicProgrammerIngredientConverters.load();
         }
@@ -153,14 +157,13 @@ public class IntegratedMekanism extends ModBaseVersionable<IntegratedMekanism> {
     }
 
     @Override
-    public void onConfigsRegister(ConfigHandler configHandler) {
+    public void onConfigsRegister(ConfigHandlerCommon configHandler) {
         super.onConfigsRegister(configHandler);
 
         configHandler.addConfigurable(new GeneralConfig());
     }
 
     @Override
-    @OnlyIn(Dist.CLIENT)
     protected IClientProxy constructClientProxy() {
         return new ClientProxy();
     }
@@ -168,6 +171,48 @@ public class IntegratedMekanism extends ModBaseVersionable<IntegratedMekanism> {
     @Override
     protected ICommonProxy constructCommonProxy() {
         return new CommonProxy();
+    }
+
+    @Override
+    public Class<?>[] getGameTestClasses() {
+        return new Class<?>[] {
+                GameTestsAdvancements.class,
+                GameTestsAspectsReadChemical.class,
+                GameTestsAspectsReadMachineFission.class,
+                GameTestsAspectsReadWorld.class,
+                GameTestsCapabilitiesTemperature.class,
+                GameTestsCapabilitiesWorker.class,
+                GameTestsChemicalRecipeHandler.class,
+        };
+    }
+
+    protected void registerIntegrationGameTests(RegisterGameTestsEvent event) {
+        if (GameTestLoaderHelpers.areGameTestsEnabled(getModId())) {
+            GameTester.registerIntegrationTests(event::registerTest, getTestEnvironmentRegistry(event));
+        }
+    }
+
+    /**
+     * Register game test classes that depend on an optional mod.
+     * @param testClasses The game test classes.
+     */
+    public void registerCompatGameTests(Class<?>... testClasses) {
+        getModEventBus().addListener((RegisterGameTestsEvent event) -> {
+            if (GameTestLoaderHelpers.areGameTestsEnabled(getModId())) {
+                GameTestLoaderHelpers.registerCommonTests(getModId(), testClasses, event::registerTest, getTestEnvironmentRegistry(event));
+            }
+        });
+    }
+
+    @SuppressWarnings("unchecked")
+    protected static Registry<TestEnvironmentDefinition<?>> getTestEnvironmentRegistry(RegisterGameTestsEvent event) {
+        try {
+            Field field = RegisterGameTestsEvent.class.getDeclaredField("environmentsRegistry");
+            field.setAccessible(true);
+            return (Registry<TestEnvironmentDefinition<?>>) field.get(event);
+        } catch (NoSuchFieldException | IllegalAccessException e) {
+            throw new RuntimeException(e);
+        }
     }
 
     /**

@@ -40,14 +40,14 @@ public class ChemicalCrystallizerRecipeHandler extends MekanismRecipeHandler<Che
     @Override
     protected void recipeToOutputs(ChemicalCrystallizerRecipe recipe, Map<IngredientComponent<?, ?>, List<?>> outputs) {
         outputs.put(IngredientComponents.ITEMSTACK, Lists.newArrayList(
-                recipe.getOutputDefinition().get(0)
+                toStack(recipe.getOutputDefinition(getContextMap()).get(0))
         ));
     }
 
     @Override
     protected void recipeToOutputsSimulated(ChemicalCrystallizerRecipe recipe, IMixedIngredients input, Map<IngredientComponent<?, ?>, List<?>> outputs) {
         outputs.put(IngredientComponents.ITEMSTACK, Lists.newArrayList(
-                recipe.getOutput(input.getInstances(MekanismIngredientComponents.INGREDIENT_CHEMICALSTACK).get(0))
+                toStack(recipe.getOutput(input.getInstances(MekanismIngredientComponents.INGREDIENT_CHEMICALSTACK).get(0)))
         ));
     }
 

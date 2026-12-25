@@ -69,12 +69,12 @@ public class RotaryRecipeHandler extends MekanismRecipeHandler<RotaryRecipe> {
     protected void recipeToOutputs(RotaryRecipe recipe, Map<IngredientComponent<?, ?>, List<?>> outputs) {
         if (recipe.hasFluidToChemical() && this.fluidToChemical) {
             outputs.put(MekanismIngredientComponents.INGREDIENT_CHEMICALSTACK, Lists.newArrayList(
-                    recipe.getChemicalOutputDefinition().get(0)
+                    toStack(recipe.getChemicalOutputDefinition(getContextMap()).get(0))
             ));
         }
         if (recipe.hasChemicalToFluid() && !this.fluidToChemical) {
             outputs.put(IngredientComponents.FLUIDSTACK, Lists.newArrayList(
-                    recipe.getFluidOutputDefinition().get(0)
+                    toStack(recipe.getFluidOutputDefinition(getContextMap()).get(0))
             ));
         }
     }
@@ -83,12 +83,12 @@ public class RotaryRecipeHandler extends MekanismRecipeHandler<RotaryRecipe> {
     protected void recipeToOutputsSimulated(RotaryRecipe recipe, IMixedIngredients input, Map<IngredientComponent<?, ?>, List<?>> outputs) {
         if (recipe.hasFluidToChemical() && !input.getInstances(IngredientComponents.FLUIDSTACK).isEmpty()) {
             outputs.put(MekanismIngredientComponents.INGREDIENT_CHEMICALSTACK, Lists.newArrayList(
-                    recipe.getChemicalOutput(input.getInstances(IngredientComponents.FLUIDSTACK).get(0))
+                    toStack(recipe.getChemicalOutput(input.getInstances(IngredientComponents.FLUIDSTACK).get(0)))
             ));
         }
         if (recipe.hasChemicalToFluid() && !input.getInstances(MekanismIngredientComponents.INGREDIENT_CHEMICALSTACK).isEmpty()) {
             outputs.put(IngredientComponents.FLUIDSTACK, Lists.newArrayList(
-                    recipe.getFluidOutput(input.getInstances(MekanismIngredientComponents.INGREDIENT_CHEMICALSTACK).get(0))
+                    toStack(recipe.getFluidOutput(input.getInstances(MekanismIngredientComponents.INGREDIENT_CHEMICALSTACK).get(0)))
             ));
         }
     }

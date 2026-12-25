@@ -1,12 +1,8 @@
 {
   "type": "minecraft:crafting_shapeless",
   "ingredients": [
-    {
-      "item": "integratedmekanism:part_interface_chemical"
-    },
-    {
-      "item": "integrateddynamics:variable_transformer_output"
-    }
+    "integratedmekanism:part_interface_chemical",
+    "integrateddynamics:variable_transformer_output"
   ],
   "result": {
     "id": "integratedmekanism:part_exporter_chemical"

@@ -30,7 +30,7 @@
           "value": {
             "type": "serialized",
             "value_type": "integrateddynamics:boolean",
-            "value": "{Primitive:true}"
+            "value": "{v:true}"
           }
         }
       }

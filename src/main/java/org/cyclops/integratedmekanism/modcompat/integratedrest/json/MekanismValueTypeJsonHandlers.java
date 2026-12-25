@@ -2,10 +2,10 @@ package org.cyclops.integratedmekanism.modcompat.integratedrest.json;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import mekanism.api.MekanismAPI;
+import net.minecraft.core.Holder;
 import mekanism.api.chemical.Chemical;
 import mekanism.api.chemical.ChemicalStack;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.cyclops.integratedmekanism.core.ChemicalHelpers;
 import org.cyclops.integratedmekanism.value.MekanismValueTypes;
 import org.cyclops.integratedmekanism.value.ValueObjectTypeChemicalStack;
@@ -27,10 +27,10 @@ public class MekanismValueTypeJsonHandlers {
             jsonObject.addProperty("@type", "ValueChemical");
             if (!value.getRawValue().isEmpty()) {
                 ChemicalStack chemicalStack = value.getRawValue();
-                String name = MekanismAPI.CHEMICAL_REGISTRY.getKey(chemicalStack.getChemical()).toString();
+                String name = chemicalStack.typeHolder().getRegisteredName();
                 jsonObject.addProperty("chemical", JsonUtil.absolutizePath("registry/chemical/" + name));
                 jsonObject.addProperty("chemicalName", name);
-                jsonObject.addProperty("count", chemicalStack.getAmount());
+                jsonObject.addProperty("count", chemicalStack.amount());
             }
             return jsonObject;
         });
@@ -42,13 +42,13 @@ public class MekanismValueTypeJsonHandlers {
                     if (!jsonObject.has("chemicalName")) {
                         return ValueObjectTypeChemicalStack.ValueChemicalStack.of(ChemicalStack.EMPTY);
                     } else {
-                        Chemical chemicalType = MekanismAPI.CHEMICAL_REGISTRY.get(ResourceLocation.tryParse(jsonObject.get("typeName").getAsString()));
+                        Holder<Chemical> chemicalType = ChemicalHelpers.getStackRegistry().get(Identifier.tryParse(jsonObject.get("typeName").getAsString())).orElse(null);
                         if (chemicalType != null) {
                             long count = ChemicalHelpers.BUCKET_VOLUME;
                             if (jsonObject.has("count")) {
                                 count = jsonObject.get("count").getAsLong();
                             }
-                            return ValueObjectTypeChemicalStack.ValueChemicalStack.of(chemicalType.getStack(count));
+                            return ValueObjectTypeChemicalStack.ValueChemicalStack.of(new ChemicalStack(chemicalType, ChemicalHelpers.castAmount(count)));
                         }
                     }
                 }

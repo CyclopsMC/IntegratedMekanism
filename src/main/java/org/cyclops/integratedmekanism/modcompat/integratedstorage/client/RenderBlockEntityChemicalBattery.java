@@ -4,7 +4,7 @@ import mekanism.api.chemical.ChemicalStack;
 import mekanism.client.render.MekanismRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.cyclops.integratedmekanism.Reference;
 import org.cyclops.integratedstorage.client.render.blockentity.RenderBlockEntityCapsuleBattery;
 
@@ -14,7 +14,7 @@ import org.cyclops.integratedstorage.client.render.blockentity.RenderBlockEntity
  */
 public class RenderBlockEntityChemicalBattery extends RenderBlockEntityCapsuleBattery<ChemicalStack> {
 
-    public static final ResourceLocation TEXTURE_GLASS = ResourceLocation.fromNamespaceAndPath(Reference.MOD_ID, "block/chemical_battery_glass");
+    public static final Identifier TEXTURE_GLASS = Identifier.fromNamespaceAndPath(Reference.MOD_ID, "block/chemical_battery_glass");
 
     public RenderBlockEntityChemicalBattery(BlockEntityRendererProvider.Context context) {
         super(TEXTURE_GLASS);
@@ -22,12 +22,12 @@ public class RenderBlockEntityChemicalBattery extends RenderBlockEntityCapsuleBa
 
     @Override
     protected TextureAtlasSprite getSprite(ChemicalStack chemicalStack) {
-        return MekanismRenderer.getSprite(chemicalStack.getChemical().getIcon());
+        return MekanismRenderer.getChemicalTexture(chemicalStack);
     }
 
     @Override
     protected int getColor(ChemicalStack chemicalStack) {
-        return chemicalStack.getChemicalTint() | 0xFF000000;
+        return MekanismRenderer.color(chemicalStack) | 0xFF000000;
     }
 
 }

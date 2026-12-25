@@ -1,8 +1,9 @@
 package org.cyclops.integratedmekanism.gametest.integration;
 
+import mekanism.api.chemical.ChemicalIds;
+import org.cyclops.integratedmekanism.core.ChemicalHelpers;
 import com.google.common.collect.Sets;
 import mekanism.api.chemical.ChemicalStack;
-import mekanism.common.registries.MekanismChemicals;
 import org.cyclops.integrateddynamics.api.evaluate.EvaluationException;
 import org.cyclops.integrateddynamics.api.evaluate.variable.ValueDeseralizationContext;
 import org.cyclops.integrateddynamics.core.test.IntegrationBefore;
@@ -40,9 +41,9 @@ public class TestValueTranslators {
 
     @IntegrationTest
     public void testObjectChemical() throws EvaluationException {
-        TestHelpers.assertEqual(ValueTranslators.REGISTRY.translateFromGraal(CTX, getJsValue("exports = { id_chemical: { id: 'mekanism:steam', amount: 1000 } }"), EF, VDC), ValueObjectTypeChemicalStack.ValueChemicalStack.of(new ChemicalStack(MekanismChemicals.STEAM, 1000)), "chemical raw value");
+        TestHelpers.assertEqual(ValueTranslators.REGISTRY.translateFromGraal(CTX, getJsValue("exports = { id_chemical: { id: 'mekanism:steam', amount: 1000 } }"), EF, VDC), ValueObjectTypeChemicalStack.ValueChemicalStack.of(new ChemicalStack(ChemicalHelpers.getChemical(ChemicalIds.STEAM), 1000)), "chemical raw value");
 
-        Value translated = ValueTranslators.REGISTRY.translateToGraal(CTX, ValueObjectTypeChemicalStack.ValueChemicalStack.of(new ChemicalStack(MekanismChemicals.STEAM, 1000)), EF, VDC);
+        Value translated = ValueTranslators.REGISTRY.translateToGraal(CTX, ValueObjectTypeChemicalStack.ValueChemicalStack.of(new ChemicalStack(ChemicalHelpers.getChemical(ChemicalIds.STEAM), 1000)), EF, VDC);
         TestHelpers.assertEqual(translated.hasMembers(), true, "hasMembers true");
         TestHelpers.assertEqual(translated.getMemberKeys(), Sets.newHashSet("id_chemical"), "member keys is correct");
         TestHelpers.assertEqual(translated.getMember("id_chemical").hasMembers(), true, "id_chemical hasMembers true");
@@ -53,8 +54,8 @@ public class TestValueTranslators {
 
     @IntegrationTest
     public void testObjectChemicalMethods() throws EvaluationException {
-        TestHelpers.assertEqual(ValueTranslators.REGISTRY.translateToGraal(CTX, ValueObjectTypeChemicalStack.ValueChemicalStack.of(new ChemicalStack(MekanismChemicals.STEAM, 1000)), EF, VDC).invokeMember("amount").asInt(), 1000, "amount can be invoked for chemical stacks");
-        TestHelpers.assertEqual(ValueTranslators.REGISTRY.translateToGraal(CTX, ValueObjectTypeChemicalStack.ValueChemicalStack.of(new ChemicalStack(MekanismChemicals.STEAM, 123)), EF, VDC).invokeMember("amount").asInt(), 123, "amount can be invoked for chemical stacks");
+        TestHelpers.assertEqual(ValueTranslators.REGISTRY.translateToGraal(CTX, ValueObjectTypeChemicalStack.ValueChemicalStack.of(new ChemicalStack(ChemicalHelpers.getChemical(ChemicalIds.STEAM), 1000)), EF, VDC).invokeMember("amount").asInt(), 1000, "amount can be invoked for chemical stacks");
+        TestHelpers.assertEqual(ValueTranslators.REGISTRY.translateToGraal(CTX, ValueObjectTypeChemicalStack.ValueChemicalStack.of(new ChemicalStack(ChemicalHelpers.getChemical(ChemicalIds.STEAM), 123)), EF, VDC).invokeMember("amount").asInt(), 123, "amount can be invoked for chemical stacks");
     }
 
     @IntegrationTest
@@ -63,15 +64,15 @@ public class TestValueTranslators {
 
         TestHelpers.assertEqual(
                 ops.invokeMember("anyEquals",
-                        ValueTranslators.REGISTRY.translateToGraal(CTX, ValueObjectTypeChemicalStack.ValueChemicalStack.of(new ChemicalStack(MekanismChemicals.STEAM, 10)), EF, VDC),
-                        ValueTranslators.REGISTRY.translateToGraal(CTX, ValueObjectTypeChemicalStack.ValueChemicalStack.of(new ChemicalStack(MekanismChemicals.STEAM, 20)), EF, VDC)
+                        ValueTranslators.REGISTRY.translateToGraal(CTX, ValueObjectTypeChemicalStack.ValueChemicalStack.of(new ChemicalStack(ChemicalHelpers.getChemical(ChemicalIds.STEAM), 10)), EF, VDC),
+                        ValueTranslators.REGISTRY.translateToGraal(CTX, ValueObjectTypeChemicalStack.ValueChemicalStack.of(new ChemicalStack(ChemicalHelpers.getChemical(ChemicalIds.STEAM), 20)), EF, VDC)
                 ).asBoolean(),
                 false,
                 "anyEquals works for chemical stacks"
         );
 
         TestHelpers.assertEqual(
-                ops.invokeMember("chemicalstackAmount", ValueTranslators.REGISTRY.translateToGraal(CTX, ValueObjectTypeChemicalStack.ValueChemicalStack.of(new ChemicalStack(MekanismChemicals.STEAM, 1000)), EF, VDC)).asInt(),
+                ops.invokeMember("chemicalstackAmount", ValueTranslators.REGISTRY.translateToGraal(CTX, ValueObjectTypeChemicalStack.ValueChemicalStack.of(new ChemicalStack(ChemicalHelpers.getChemical(ChemicalIds.STEAM), 1000)), EF, VDC)).asInt(),
                 1000,
                 "chemicalstackAmount works for chemical stacks"
         );

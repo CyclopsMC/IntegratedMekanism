@@ -49,15 +49,15 @@ public class PressurizedReactionRecipeHandler extends MekanismRecipeHandler<Pres
 
     @Override
     protected void recipeToOutputs(PressurizedReactionRecipe recipe, Map<IngredientComponent<?, ?>, List<?>> outputs) {
-        PressurizedReactionRecipe.PressurizedReactionRecipeOutput out = recipe.getOutputDefinition().get(0);
-        if (!out.item().isEmpty()) {
+        PressurizedReactionRecipe.PressurizedReactionRecipeOutput out = recipe.getOutputDefinition(getContextMap()).get(0);
+        if (out.item() != null) {
             outputs.put(IngredientComponents.ITEMSTACK, Lists.newArrayList(
-                    out.item()
+                    toStack(out.item())
             ));
         }
-        if (!out.chemical().isEmpty()) {
+        if (out.chemical() != null) {
             outputs.put(MekanismIngredientComponents.INGREDIENT_CHEMICALSTACK, Lists.newArrayList(
-                    out.chemical()
+                    toStack(out.chemical())
             ));
         }
     }
@@ -71,10 +71,10 @@ public class PressurizedReactionRecipeHandler extends MekanismRecipeHandler<Pres
                 chemicalStack
         );
         outputs.put(IngredientComponents.ITEMSTACK, Lists.newArrayList(
-                out.item()
+                toStack(out.item())
         ));
         outputs.put(MekanismIngredientComponents.INGREDIENT_CHEMICALSTACK, Lists.newArrayList(
-                out.chemical()
+                toStack(out.chemical())
         ));
     }
 

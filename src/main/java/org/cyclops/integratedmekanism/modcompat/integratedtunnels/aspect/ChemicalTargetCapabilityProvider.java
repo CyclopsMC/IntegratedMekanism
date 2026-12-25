@@ -1,7 +1,8 @@
 package org.cyclops.integratedmekanism.modcompat.integratedtunnels.aspect;
 
 import mekanism.api.chemical.ChemicalStack;
-import mekanism.api.chemical.IChemicalHandler;
+import mekanism.api.chemical.ChemicalResource;
+import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.minecraft.core.Direction;
 import org.cyclops.commoncapabilities.api.ingredient.IngredientComponent;
 import org.cyclops.commoncapabilities.api.ingredient.capability.ICapabilityGetter;
@@ -22,7 +23,7 @@ import javax.annotation.Nullable;
 /**
  * @author rubensworks
  */
-public class ChemicalTargetCapabilityProvider extends ChanneledTargetCapabilityProvider<IChemicalHandler, IChemicalNetwork, ChemicalStack, Integer>
+public class ChemicalTargetCapabilityProvider extends ChanneledTargetCapabilityProvider<ResourceHandler<ChemicalResource>, IChemicalNetwork, ChemicalStack, Integer>
         implements IChemicalTarget {
 
     private final ITunnelConnection connection;

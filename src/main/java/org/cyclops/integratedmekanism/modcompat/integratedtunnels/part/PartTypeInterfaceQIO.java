@@ -4,15 +4,15 @@ import mekanism.api.SerializationConstants;
 import mekanism.common.content.qio.QIOFrequency;
 import mekanism.common.item.ItemConfigurationCard;
 import mekanism.common.lib.frequency.Frequency;
-import mekanism.common.lib.frequency.FrequencyType;
+import mekanism.common.lib.frequency.FrequencyTypes;
 import mekanism.common.lib.frequency.IdentitySerializer;
 import mekanism.common.registries.MekanismDataComponents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import mekanism.common.component.ConfigurationData;
 import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -29,8 +29,13 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.neoforge.capabilities.BlockCapability;
 import org.apache.commons.lang3.tuple.Triple;
 import org.cyclops.commoncapabilities.api.ingredient.storage.IIngredientComponentStorageHandler;
-import org.cyclops.cyclopscore.config.extendedconfig.BlockConfig;
-import org.cyclops.cyclopscore.init.ModBase;
+import org.cyclops.cyclopscore.config.extendedconfig.BlockConfigCommon;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import java.util.function.Consumer;
+import org.cyclops.cyclopscore.init.ModBaseNeoForge;
 import org.cyclops.integrateddynamics.api.evaluate.variable.ValueDeseralizationContext;
 import org.cyclops.integrateddynamics.api.network.INetwork;
 import org.cyclops.integrateddynamics.api.network.IPartNetwork;
@@ -70,7 +75,7 @@ public class PartTypeInterfaceQIO extends PartTypeInterfacePositionedAddon<IItem
     }
 
     @Override
-    public ModBase getMod() {
+    public ModBaseNeoForge<?> getMod() {
         return IntegratedMekanism._instance;
     }
 
@@ -100,8 +105,8 @@ public class PartTypeInterfaceQIO extends PartTypeInterfacePositionedAddon<IItem
     }
 
     @Override
-    protected Block createBlock(BlockConfig blockConfig) {
-        return new IgnoredBlockStatus();
+    protected Block createBlock(BlockConfigCommon<?> blockConfig, BlockBehaviour.Properties properties) {
+        return new IgnoredBlockStatus(properties);
     }
 
     @Override
@@ -133,7 +138,7 @@ public class PartTypeInterfaceQIO extends PartTypeInterfacePositionedAddon<IItem
     }
 
     @Override
-    public boolean canNeighbourChangeAffectTarget(State state, BlockGetter world, BlockPos neighbourBlockPos) {
+    public boolean canNeighbourChangeAffectTarget(State state, BlockGetter world) {
         return false;
     }
 
@@ -249,15 +254,15 @@ public class PartTypeInterfaceQIO extends PartTypeInterfacePositionedAddon<IItem
             if (!world.isClientSide()) {
                 Frequency.FrequencyIdentity identity = getConfigurationCardFrequency(heldItem, world.registryAccess());
                 if (identity == null) {
-                    player.displayClientMessage(Component.translatable("gui.integratedmekanism.interface_qio.card.empty"), true);
+                    player.sendOverlayMessage(Component.translatable("gui.integratedmekanism.interface_qio.card.empty"));
                 } else {
                     QIOFrequencyLink link = new QIOFrequencyLink(identity, player.getUUID());
                     if (link.isAuthorized()) {
                         PartTarget target = getTarget(PartPos.of(world, pos, hit.getDirection()), partState);
                         setLink(target, partState, link);
-                        player.displayClientMessage(partState.getLinkStatus().getMessage(link), true);
+                        player.sendOverlayMessage(partState.getLinkStatus().getMessage(link));
                     } else {
-                        player.displayClientMessage(QIOLinkStatus.NO_ACCESS.getMessage(link), true);
+                        player.sendOverlayMessage(QIOLinkStatus.NO_ACCESS.getMessage(link));
                     }
                 }
             }
@@ -273,24 +278,24 @@ public class PartTypeInterfaceQIO extends PartTypeInterfacePositionedAddon<IItem
      */
     @Nullable
     public static Frequency.FrequencyIdentity getConfigurationCardFrequency(ItemStack stack, HolderLookup.Provider provider) {
-        CompoundTag data = stack.get(MekanismDataComponents.CONFIGURATION_DATA);
-        if (data == null || !data.contains(SerializationConstants.COMPONENT_FREQUENCY, Tag.TAG_COMPOUND)) {
-            return null;
-        }
-        CompoundTag frequencies = data.getCompound(SerializationConstants.COMPONENT_FREQUENCY);
-        if (!frequencies.contains(FrequencyType.QIO.getName(), Tag.TAG_COMPOUND)) {
+        ConfigurationData configurationData = stack.get(MekanismDataComponents.CONFIGURATION_DATA);
+        CompoundTag data = configurationData == null ? null : configurationData.configuration();
+        CompoundTag config = data == null ? null : data.getCompound(SerializationConstants.CONFIG).orElse(null);
+        CompoundTag frequencies = config == null ? null : config.getCompound(SerializationConstants.COMPONENT_FREQUENCY).orElse(null);
+        CompoundTag frequency = frequencies == null ? null : frequencies.getCompound(FrequencyTypes.QIO.getName()).orElse(null);
+        if (frequency == null) {
             return null;
         }
         return IdentitySerializer.NAME.codec()
-                .parse(provider.createSerializationContext(NbtOps.INSTANCE), frequencies.get(FrequencyType.QIO.getName()))
+                .parse(provider.createSerializationContext(NbtOps.INSTANCE), frequency)
                 .result()
                 .filter(identity -> identity.ownerUUID() != null)
                 .orElse(null);
     }
 
     @Override
-    public ItemStack getItemStack(ValueDeseralizationContext valueDeseralizationContext, State state, boolean saveState) {
-        ItemStack itemStack = super.getItemStack(valueDeseralizationContext, state, saveState);
+    public ItemStack getItemStack(ValueDeseralizationContext valueDeseralizationContext, ProblemReporter.PathElement problemPath, State state, boolean saveState) {
+        ItemStack itemStack = super.getItemStack(valueDeseralizationContext, problemPath, state, saveState);
         if (state.getLink() != null) {
             // Don't store who authorized the link, as the item may end up with another player
             itemStack.set(RegistryEntries.DATACOMPONENT_QIO_FREQUENCY_LINK, state.getLink().withAuthorizer(null));
@@ -299,8 +304,8 @@ public class PartTypeInterfaceQIO extends PartTypeInterfacePositionedAddon<IItem
     }
 
     @Override
-    public State getState(ValueDeseralizationContext valueDeseralizationContext, ItemStack itemStack) {
-        State state = super.getState(valueDeseralizationContext, itemStack);
+    public State getState(ValueDeseralizationContext valueDeseralizationContext, ProblemReporter.PathElement problemPath, ItemStack itemStack) {
+        State state = super.getState(valueDeseralizationContext, problemPath, itemStack);
         QIOFrequencyLink link = itemStack.has(RegistryEntries.DATACOMPONENT_QIO_FREQUENCY_LINK)
                 ? itemStack.get(RegistryEntries.DATACOMPONENT_QIO_FREQUENCY_LINK) : state.getLink();
         // A placed interface must be re-authorized for non-public frequencies
@@ -315,11 +320,11 @@ public class PartTypeInterfaceQIO extends PartTypeInterfacePositionedAddon<IItem
     }
 
     @Override
-    public void loadTooltip(ItemStack itemStack, List<Component> lines) {
-        super.loadTooltip(itemStack, lines);
+    public void loadTooltip(ItemStack itemStack, Consumer<Component> tooltipAdder) {
+        super.loadTooltip(itemStack, tooltipAdder);
         QIOFrequencyLink link = itemStack.get(RegistryEntries.DATACOMPONENT_QIO_FREQUENCY_LINK);
         if (link != null) {
-            lines.add(Component.translatable("gui.integratedmekanism.interface_qio.frequency", link.getName()));
+            tooltipAdder.accept(Component.translatable("gui.integratedmekanism.interface_qio.frequency", link.getName()));
         }
     }
 
@@ -387,19 +392,17 @@ public class PartTypeInterfaceQIO extends PartTypeInterfacePositionedAddon<IItem
         }
 
         @Override
-        public void writeToNBT(ValueDeseralizationContext valueDeseralizationContext, CompoundTag tag) {
-            super.writeToNBT(valueDeseralizationContext, tag);
-            if (link != null) {
-                tag.put("qioLink", link.toNbt());
-            }
-            tag.putInt("qioLinkStatus", linkStatus.ordinal());
+        public void serialize(ValueOutput valueOutput) {
+            super.serialize(valueOutput);
+            valueOutput.storeNullable("qioLink", QIOFrequencyLink.CODEC, link);
+            valueOutput.putInt("qioLinkStatus", linkStatus.ordinal());
         }
 
         @Override
-        public void readFromNBT(ValueDeseralizationContext valueDeseralizationContext, CompoundTag tag) {
-            super.readFromNBT(valueDeseralizationContext, tag);
-            this.link = QIOFrequencyLink.fromNbt(tag.get("qioLink"));
-            this.linkStatus = QIOLinkStatus.fromOrdinal(tag.getInt("qioLinkStatus"));
+        public void deserialize(ValueInput valueInput) {
+            super.deserialize(valueInput);
+            this.link = valueInput.read("qioLink", QIOFrequencyLink.CODEC).orElse(null);
+            this.linkStatus = QIOLinkStatus.fromOrdinal(valueInput.getIntOr("qioLinkStatus", 0));
         }
     }
 

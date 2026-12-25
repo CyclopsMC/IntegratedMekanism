@@ -1,6 +1,7 @@
 package org.cyclops.integratedmekanism.part.aspect.listproxy;
 
-import mekanism.api.chemical.IChemicalHandler;
+import mekanism.api.chemical.ChemicalResource;
+import net.neoforged.neoforge.transfer.ResourceHandler;
 import mekanism.common.capabilities.Capabilities;
 import net.minecraft.core.Direction;
 import org.cyclops.cyclopscore.datastructure.DimPos;
@@ -25,21 +26,21 @@ public class ValueTypeListProxyPositionedChemicalTankCapacities extends ValueTyp
         this(null, null);
     }
 
-    protected Optional<IChemicalHandler> getTank() {
+    protected Optional<ResourceHandler<ChemicalResource>> getTank() {
         return IModHelpersNeoForge.get().getCapabilityHelpers().getCapability(this.getPos(), this.getSide(), Capabilities.CHEMICAL.block());
     }
 
     @Override
     public int getLength() {
         return getTank()
-                .map(IChemicalHandler::getChemicalTanks)
+                .map(ResourceHandler::size)
                 .orElse(0);
     }
 
     @Override
     public ValueTypeLong.ValueLong get(int index) {
         return ValueTypeLong.ValueLong.of(getTank()
-                .map(chemicalHandler -> chemicalHandler.getChemicalTankCapacity(index))
+                .map(chemicalHandler -> chemicalHandler.getCapacityAsLong(index, ChemicalResource.EMPTY))
                 .orElse(0L));
     }
 }
