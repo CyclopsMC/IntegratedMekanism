@@ -1,4 +1,4 @@
-package org.cyclops.integratedmekanism.core.predicate;
+package org.cyclops.integratedmekanism.modcompat.integratedtunnels.predicate;
 
 import com.google.common.collect.Iterables;
 import mekanism.api.chemical.ChemicalStack;

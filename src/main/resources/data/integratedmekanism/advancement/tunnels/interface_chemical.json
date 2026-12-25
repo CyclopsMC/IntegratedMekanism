@@ -1,4 +1,10 @@
 {
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "integratedtunnels"
+    }
+  ],
   "display": {
     "icon": {
       "id": "integratedmekanism:part_interface_chemical"
@@ -16,7 +22,9 @@
       "trigger": "cyclopscore:item_crafted",
       "conditions": {
         "item": {
-          "items": ["integratedmekanism:part_interface_chemical"]
+          "items": [
+            "integratedmekanism:part_interface_chemical"
+          ]
         }
       }
     }

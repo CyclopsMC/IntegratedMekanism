@@ -23,6 +23,7 @@ import org.cyclops.integrateddynamics.core.part.aspect.build.IAspectWriteDeactiv
 import org.cyclops.integrateddynamics.core.part.aspect.property.AspectProperties;
 import org.cyclops.integrateddynamics.core.part.aspect.property.AspectPropertyTypeInstance;
 import org.cyclops.integrateddynamics.part.aspect.write.AspectWriteBuilders;
+import org.cyclops.integratedmekanism.modcompat.integratedtunnels.ChemicalPredicateHelpers;
 import org.cyclops.integratedmekanism.GeneralConfig;
 import org.cyclops.integratedmekanism.Reference;
 import org.cyclops.integratedmekanism.core.ChemicalHelpers;
@@ -221,7 +222,7 @@ public class MekanismTunnelsAspectWriteBuilders {
         public static final IAspectValuePropagator<Triple<PartTarget, IAspectProperties, Long>, Triple<PartTarget, IAspectProperties, ChanneledTargetInformation<ChemicalStack, Integer>>>
                 PROP_LONG_CHEMICALPREDICATE = input -> {
             // TODO: restore exact amount
-            IngredientPredicate<ChemicalStack, Integer> chemicalStackMatcher = ChemicalHelpers.matchAll(input.getRight(), input.getMiddle().getValue(PROP_CHECK_AMOUNT).getRawValue() || input.getMiddle().getValue(TunnelAspectWriteBuilders.PROP_EXACTAMOUNT).getRawValue());
+            IngredientPredicate<ChemicalStack, Integer> chemicalStackMatcher = ChemicalPredicateHelpers.matchAll(input.getRight(), input.getMiddle().getValue(PROP_CHECK_AMOUNT).getRawValue() || input.getMiddle().getValue(TunnelAspectWriteBuilders.PROP_EXACTAMOUNT).getRawValue());
             return Triple.of(input.getLeft(), input.getMiddle(), ChanneledTargetInformation.of(chemicalStackMatcher, chemicalStackMatcher, -1));
         };
         public static final IAspectValuePropagator<Triple<PartTarget, IAspectProperties, ChemicalStack>, Triple<PartTarget, IAspectProperties, ChanneledTargetInformation<ChemicalStack, Integer>>>
@@ -245,7 +246,7 @@ public class MekanismTunnelsAspectWriteBuilders {
                 }
             }
 
-            IngredientPredicate<ChemicalStack, Integer> ingredientPredicate = ChemicalHelpers.matchChemicalStack(prototype, checkChemical, checkAmount, blacklist, exactAmount);
+            IngredientPredicate<ChemicalStack, Integer> ingredientPredicate = ChemicalPredicateHelpers.matchChemicalStack(prototype, checkChemical, checkAmount, blacklist, exactAmount);
             return Triple.of(input.getLeft(), input.getMiddle(),
                     ChanneledTargetInformation.of(ingredientPredicate, ingredientPredicate, -1));
         };
@@ -260,7 +261,7 @@ public class MekanismTunnelsAspectWriteBuilders {
             boolean exactAmount = properties.getValue(TunnelAspectWriteBuilders.PROP_EXACTAMOUNT).getRawValue()
                     || checkAmount; // TODO: restore exact amount
             boolean blacklist = properties.getValue(TunnelAspectWriteBuilders.PROP_BLACKLIST).getRawValue();
-            IngredientPredicate<ChemicalStack, Integer> chemicalStackMatcher = ChemicalHelpers.matchChemicalStacks(list.getRawValue(), true, checkAmount, blacklist, rate, exactAmount);
+            IngredientPredicate<ChemicalStack, Integer> chemicalStackMatcher = ChemicalPredicateHelpers.matchChemicalStacks(list.getRawValue(), true, checkAmount, blacklist, rate, exactAmount);
             return Triple.of(input.getLeft(), input.getMiddle(),
                     ChanneledTargetInformation.of(chemicalStackMatcher, chemicalStackMatcher, -1));
         };
@@ -275,7 +276,7 @@ public class MekanismTunnelsAspectWriteBuilders {
                 boolean checkAmount = properties.getValue(PROP_CHECK_AMOUNT).getRawValue();
                 boolean exactAmount = properties.getValue(TunnelAspectWriteBuilders.PROP_EXACTAMOUNT).getRawValue()
                         || checkAmount; // TODO: restore exact amount
-                IngredientPredicate<ChemicalStack, Integer> chemicalStackMatcher = ChemicalHelpers.matchPredicate(input.getLeft(), predicate, rate, exactAmount);
+                IngredientPredicate<ChemicalStack, Integer> chemicalStackMatcher = ChemicalPredicateHelpers.matchPredicate(input.getLeft(), predicate, rate, exactAmount);
                 return Triple.of(input.getLeft(), input.getMiddle(),
                         ChanneledTargetInformation.of(chemicalStackMatcher, chemicalStackMatcher, -1));
             } else {
@@ -430,9 +431,9 @@ public class MekanismTunnelsAspectWriteBuilders {
 
             public static final IAspectValuePropagator<Triple<PartTarget, IAspectProperties, Boolean>, IChemicalTarget>
                     PROP_BOOLEAN_CHEMICALTARGET = input -> {
-                IngredientPredicate<ChemicalStack, Integer> chemicalStackPredicate = input.getRight() ? ChemicalHelpers
+                IngredientPredicate<ChemicalStack, Integer> chemicalStackPredicate = input.getRight() ? ChemicalPredicateHelpers
                         .matchAll(ChemicalHelpers.BUCKET_VOLUME, false)
-                        : ChemicalHelpers.MATCH_NONE;
+                        : ChemicalPredicateHelpers.MATCH_NONE;
                 return IChemicalTarget.ofCapabilityProvider(
                         chemicalStackPredicate,
                         input.getLeft(),
@@ -457,7 +458,7 @@ public class MekanismTunnelsAspectWriteBuilders {
                     }
                 }
 
-                IngredientPredicate<ChemicalStack, Integer> chemicalStackPredicate = ChemicalHelpers.matchChemicalStack(prototype, checkChemical, false, blacklist, true);
+                IngredientPredicate<ChemicalStack, Integer> chemicalStackPredicate = ChemicalPredicateHelpers.matchChemicalStack(prototype, checkChemical, false, blacklist, true);
                 return IChemicalTarget.ofBlock(chemicalStackPredicate, input.getLeft(), input.getMiddle(), chemicalStackPredicate);
             };
             public static final IAspectValuePropagator<Triple<PartTarget, IAspectProperties, ValueTypeList.ValueList>, IChemicalTarget>
@@ -467,7 +468,7 @@ public class MekanismTunnelsAspectWriteBuilders {
 
                 IAspectProperties properties = input.getMiddle();
                 boolean blacklist = properties.getValue(TunnelAspectWriteBuilders.PROP_BLACKLIST).getRawValue();
-                IngredientPredicate<ChemicalStack, Integer> chemicalStackPredicate = ChemicalHelpers.matchChemicalStacks(list.getRawValue(), true, false, blacklist, ChemicalHelpers.BUCKET_VOLUME, true);
+                IngredientPredicate<ChemicalStack, Integer> chemicalStackPredicate = ChemicalPredicateHelpers.matchChemicalStacks(list.getRawValue(), true, false, blacklist, ChemicalHelpers.BUCKET_VOLUME, true);
                 return IChemicalTarget.ofBlock(chemicalStackPredicate, input.getLeft(), input.getMiddle(), chemicalStackPredicate);
             };
             public static final IAspectValuePropagator<Triple<PartTarget, IAspectProperties, ValueTypeOperator.ValueOperator>, IChemicalTarget>
@@ -476,7 +477,7 @@ public class MekanismTunnelsAspectWriteBuilders {
                 if (predicate.getInputTypes().length == 1
                         && ValueHelpers.correspondsTo(predicate.getInputTypes()[0], MekanismValueTypes.OBJECT_CHEMICALSTACK)
                         && ValueHelpers.correspondsTo(predicate.getOutputType(), ValueTypes.BOOLEAN)) {
-                    IngredientPredicate<ChemicalStack, Integer> chemicalStackPredicate = ChemicalHelpers.matchPredicate(input.getLeft(), predicate,
+                    IngredientPredicate<ChemicalStack, Integer> chemicalStackPredicate = ChemicalPredicateHelpers.matchPredicate(input.getLeft(), predicate,
                             ChemicalHelpers.BUCKET_VOLUME, true);
                     return IChemicalTarget.ofBlock(chemicalStackPredicate, input.getLeft(), input.getMiddle(), chemicalStackPredicate);
                 } else {
