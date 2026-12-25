@@ -1,5 +1,9 @@
 package org.cyclops.integratedmekanism;
 
+import org.cyclops.integrateddynamics.gametest.integration.GameTester;
+import org.cyclops.integratedmekanism.gametest.integration.TestChemicalStackOperators;
+import org.cyclops.integratedmekanism.gametest.integration.TestIngredientsOperators;
+import org.cyclops.integratedmekanism.gametest.integration.TestItemStackOperators;
 import com.google.common.collect.Lists;
 import net.minecraft.core.Registry;
 import net.minecraft.gametest.framework.TestEnvironmentDefinition;
@@ -188,7 +192,11 @@ public class IntegratedMekanism extends ModBaseNeoForge<IntegratedMekanism> {
 
     protected void registerIntegrationGameTests(RegisterGameTestsEvent event) {
         if (GameTestLoaderHelpers.areGameTestsEnabled(getModId())) {
-            GameTester.registerIntegrationTests(event::registerTest, getTestEnvironmentRegistry(event));
+            GameTester.registerIntegrationTests(getModId(), List.of(
+                    TestChemicalStackOperators.class,
+                    TestIngredientsOperators.class,
+                    TestItemStackOperators.class
+            ), event::registerTest, getTestEnvironmentRegistry(event));
         }
     }
 
