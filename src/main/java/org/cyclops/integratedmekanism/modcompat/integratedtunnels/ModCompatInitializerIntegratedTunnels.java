@@ -26,10 +26,7 @@ public class ModCompatInitializerIntegratedTunnels implements ICompatInitializer
     public void initialize(IModBase mod) {
         // These configs only register during RegisterEvent, so adding them after config loading is fine
         ((ModBaseNeoForge<?>) mod).getConfigHandler().addConfigurable(new DataComponentQIOFrequencyLinkConfig());
-        ContainerPartInterfaceQIOConfig containerConfig = new ContainerPartInterfaceQIOConfig();
-        ((ModBaseNeoForge<?>) mod).getConfigHandler().addConfigurable(containerConfig);
-        // Added after mod init, so run that step manually to apply the loader's menu type transformer
-        containerConfig.getConfigurableType().getConfigurableTypeAction().onRegisterModInit(containerConfig);
+        ((ModBaseNeoForge<?>) mod).getConfigHandler().addConfigurable(new ContainerPartInterfaceQIOConfig());
 
         ((ModBaseNeoForge<?>) mod).getModEventBus().addListener(this::onRegistriesCreate);
         ((ModBaseNeoForge<?>) mod).getModEventBus().addListener(this::onSetup);
