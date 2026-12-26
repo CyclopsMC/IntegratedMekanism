@@ -1,8 +1,15 @@
 # Changelog for Minecraft 1.21.1
 All notable changes to this project will be documented in this file.
 
+<a name="1.21.1-1.3.1"></a>
+## [1.21.1-1.3.1](https://github.com/CyclopsMC/IntegratedMekanism/compare/1.21.1-1.3.0...1.21.1-1.3.1) - 2026-12-26 07:40:51
+
+
+### Fixed
+* Fix crash on any use of ChemicalHelpers without Integrated Tunnels (#40)
+
 <a name="1.21.1-1.3.0"></a>
-## [1.21.1-1.3.0](https://github.com/CyclopsMC/IntegratedMekanism/compare/1.21.1-1.2.0...1.21.1-1.3.0) - 2026-12-21 13:21:46
+## [1.21.1-1.3.0](https://github.com/CyclopsMC/IntegratedMekanism/compare/1.21.1-1.2.0...1.21.1-1.3.0) - 2026-12-21 13:21:46 +0100
 
 
 ### Added
