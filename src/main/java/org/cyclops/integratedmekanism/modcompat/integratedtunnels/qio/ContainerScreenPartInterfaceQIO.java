@@ -287,7 +287,7 @@ public class ContainerScreenPartInterfaceQIO extends ContainerScreenExtended<Con
         if (entry != null && evt.isLeftMouse()) {
             CompoundTag selection = new CompoundTag();
             selection.putString("name", entry.name());
-            selection.putInt("security", entry.security().ordinal());
+            selection.store("security", SecurityMode.CODEC, entry.security());
             selection.store("owner", UUIDUtil.CODEC, entry.owner());
             ValueNotifierHelpers.setValue(getMenu(), getMenu().getSelectValueId(), selection);
             playClickSound();
@@ -365,7 +365,7 @@ public class ContainerScreenPartInterfaceQIO extends ContainerScreenExtended<Con
         public static FrequencyEntry fromNbt(CompoundTag tag) {
             return new FrequencyEntry(
                     tag.getStringOr("name", ""),
-                    SecurityMode.BY_ID.apply(tag.getIntOr("security", 0)),
+                    tag.read("security", SecurityMode.CODEC).orElse(SecurityMode.PUBLIC),
                     tag.read("owner", UUIDUtil.CODEC).orElse(null),
                     tag.getStringOr("ownerName", ""),
                     tag.getIntOr("color", 0),
