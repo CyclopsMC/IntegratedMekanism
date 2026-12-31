@@ -210,7 +210,7 @@ public class ContainerPartInterfaceQIO extends ContainerExtended {
             return null;
         }
         String name = selection.getStringOr("name", "");
-        SecurityMode securityMode = SecurityMode.BY_ID.apply(selection.getIntOr("security", 0));
+        SecurityMode securityMode = selection.read("security", SecurityMode.CODEC).orElse(SecurityMode.PUBLIC);
         FrequencyLookup<QIOFrequency> manager = FrequencyTypes.QIO.getLookup(new Frequency.FrequencyIdentity(name, securityMode, owner), owner);
         return manager == null ? null : manager.getFrequency(name);
     }
@@ -245,7 +245,7 @@ public class ContainerPartInterfaceQIO extends ContainerExtended {
             }
             CompoundTag tag = new CompoundTag();
             tag.putString("name", frequency.getName());
-            tag.putInt("security", frequency.getSecurity().ordinal());
+            tag.store("security", SecurityMode.CODEC, frequency.getSecurity());
             tag.store("owner", UUIDUtil.CODEC, frequency.getOwner());
             tag.putString("ownerName", frequency.getOwnerName());
             int[] rgb = frequency.getColor().getRgbCode();
